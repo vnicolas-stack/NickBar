@@ -52,6 +52,13 @@ Mostra a variedade de temas que podem ser escolhidos.
 
 <img width="500" alt="temas" src="https://github.com/user-attachments/assets/d7d90946-4d87-456d-b645-7bbf8b2622fd" />
 
+### Discord Rich Presence
+
+Mostra a função do rich presence implementada ao Discord.
+
+<img width="581" height="252" alt="discord" src="https://github.com/user-attachments/assets/15ad3abc-631c-431a-9f0a-a39d5b00d0b3" />
+
+
 ## Recursos
 
 - **Biblioteca local** com seleção de até três pastas, busca por faixa e ordenação de A–Z ou Z–A.
@@ -65,6 +72,7 @@ Mostra a variedade de temas que podem ser escolhidos.
 - **Visualizadores de áudio** com barras de frequência e espectrograma, além de um layout de reprodução adaptado à orientação horizontal.
 - **Idioma da interface** em português do Brasil ou inglês, com opção de seguir o idioma do sistema.
 - **Integrações e backup** com busca de capas no Wikimedia Commons, Discord Rich Presence e importação e exportação de backups.
+- **Discord Rich Presence** exibe no seu perfil do Discord a faixa em reprodução no NickBar, com título, artista e detalhes do áudio, como formato e taxa de amostragem.
 
 ## Letras de músicas
 
