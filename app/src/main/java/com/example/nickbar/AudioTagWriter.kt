@@ -1,0 +1,167 @@
+package com.example.nickbar
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.ImageDecoder
+import android.media.MediaScannerConnection
+import android.net.Uri
+import android.os.ParcelFileDescriptor
+import android.provider.MediaStore
+import org.jaudiotagger.audio.AudioFileIO
+import org.jaudiotagger.tag.FieldKey
+import org.jaudiotagger.tag.TagOptionSingleton
+import org.jaudiotagger.tag.images.AndroidArtwork
+import java.io.ByteArrayOutputStream
+import java.io.File
+import java.util.Locale
+import kotlin.math.roundToInt
+
+internal data class AudioTagEdit(
+    val title: String,
+    val artist: String,
+    val album: String,
+    val genre: String,
+    val artwork: Uri?,
+    val extraTags: Map<ExtraAudioTag, String> = emptyMap(),
+)
+
+internal enum class ExtraAudioTag(val key: FieldKey, val label: Int, val numeric: Boolean = false) {
+    ALBUM_ARTIST(FieldKey.ALBUM_ARTIST, R.string.nb_tag_album_artist),
+    COMPOSER(FieldKey.COMPOSER, R.string.nb_tag_composer),
+    YEAR(FieldKey.YEAR, R.string.nb_tag_year, numeric = true),
+    TRACK(FieldKey.TRACK, R.string.nb_tag_track_number, numeric = true),
+    DISC(FieldKey.DISC_NO, R.string.nb_tag_disc_number, numeric = true),
+    COMMENT(FieldKey.COMMENT, R.string.nb_tag_comment),
+}
+
+internal object AudioTagWriter {
+    private val formats = setOf("mp3", "flac", "m4a", "mp4", "ogg", "oga", "wav", "aif", "aiff")
+
+    fun supports(track: Track) = track.format.lowercase(Locale.ROOT) in formats
+
+    fun readExtraTags(context: Context, track: Track): Map<ExtraAudioTag, String> {
+        require(supports(track))
+        val file = File.createTempFile("audio-tag-read-", ".${extension(track)}", context.cacheDir)
+        try {
+            checkNotNull(context.contentResolver.openInputStream(track.uri)).use { input ->
+                file.outputStream().use { output -> input.copyTo(output) }
+            }
+            TagOptionSingleton.getInstance().setAndroid(true)
+            val tag = AudioFileIO.read(file).tag
+            return ExtraAudioTag.entries.associateWith { field -> tag?.getFirst(field.key).orEmpty() }
+        } finally {
+            file.delete()
+        }
+    }
+
+    private fun extension(track: Track): String =
+        track.format.lowercase(Locale.ROOT).let { if (it == "oga") "ogg" else it }
+
+    fun decodeCover(context: Context, uri: Uri, maxSide: Int): Bitmap =
+        ImageDecoder.decodeBitmap(ImageDecoder.createSource(context.contentResolver, uri)) { decoder, info, _ ->
+            val scale = minOf(1f, maxSide.toFloat() / maxOf(info.size.width, info.size.height))
+            decoder.setTargetSize(
+                (info.size.width * scale).roundToInt().coerceAtLeast(1),
+                (info.size.height * scale).roundToInt().coerceAtLeast(1),
+            )
+            decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
+        }
+
+    fun save(context: Context, track: Track, edit: AudioTagEdit): Long {
+        require(supports(track))
+        val resolver = context.contentResolver
+        val directory = java.nio.file.Files.createTempDirectory(context.cacheDir.toPath(), "audio-tags-").toFile()
+        val original = File(directory, "original")
+        val edited = File(directory, "edited.${extension(track)}")
+        var keepBackup = false
+        try {
+            checkNotNull(resolver.openInputStream(track.uri)).use { input ->
+                original.outputStream().use { input.copyTo(it) }
+            }
+            original.copyTo(edited)
+            TagOptionSingleton.getInstance().setAndroid(true)
+            val audio = AudioFileIO.read(edited)
+            val tag = audio.getTagOrCreateAndSetDefault()
+            val fields = listOf(
+                Triple(FieldKey.TITLE, track.title, edit.title),
+                Triple(FieldKey.ARTIST, track.artist, edit.artist),
+                Triple(FieldKey.ALBUM, track.album, edit.album),
+                Triple(FieldKey.GENRE, track.genre, edit.genre),
+            ).filter { (_, previous, value) -> previous != value }.associate { (key, _, value) ->
+                key to value
+            } + edit.extraTags.mapKeys { (field, _) -> field.key }
+            for ((key, value) in fields) {
+                if (value.isBlank()) tag.deleteField(key) else tag.setField(key, value)
+            }
+            edit.artwork?.let { uri ->
+                val bitmap = decodeCover(context, uri, 1200)
+                val jpeg = try {
+                    ByteArrayOutputStream().use { output ->
+                        check(bitmap.compress(Bitmap.CompressFormat.JPEG, 90, output))
+                        output.toByteArray()
+                    }
+                } finally {
+                    bitmap.recycle()
+                }
+                tag.deleteArtworkField()
+                tag.setField(AndroidArtwork().apply {
+                    setBinaryData(jpeg)
+                    setMimeType("image/jpeg")
+                    setPictureType(3)
+                    setDescription("")
+                })
+            }
+            audio.commit()
+            val verified = AudioFileIO.read(edited).tag
+            check(verified != null)
+            for ((key, value) in fields) {
+                val actual = verified.getFirst(key)
+                if (key == FieldKey.TRACK || key == FieldKey.DISC_NO) {
+                    check(actual.substringBefore('/').toIntOrNull() == value.toIntOrNull())
+                } else {
+                    check(actual == value)
+                }
+            }
+            check(edit.artwork == null || verified.firstArtwork?.binaryData?.isNotEmpty() == true)
+
+            val descriptor = checkNotNull(resolver.openFileDescriptor(track.uri, "rw"))
+            ParcelFileDescriptor.AutoCloseOutputStream(descriptor).use { output ->
+                // Fail before touching providers whose descriptors do not support seeking.
+                output.channel.position(0)
+                output.channel.size()
+                try {
+                    replaceContents(output, edited)
+                } catch (error: Exception) {
+                    try {
+                        replaceContents(output, original)
+                    } catch (rollback: Exception) {
+                        keepBackup = true
+                        throw AudioTagRecoveryException(original, rollback)
+                    }
+                    throw error
+                }
+            }
+            requestRescan(context, track.uri)
+            return edited.length()
+        } finally {
+            if (keepBackup) edited.delete() else directory.deleteRecursively()
+        }
+    }
+
+    private fun replaceContents(output: java.io.FileOutputStream, source: File) {
+        output.channel.position(0)
+        source.inputStream().use { it.copyTo(output) }
+        output.channel.truncate(source.length())
+        output.fd.sync()
+    }
+
+    private fun requestRescan(context: Context, uri: Uri) {
+        runCatching {
+            val path = context.contentResolver.query(uri, arrayOf(MediaStore.MediaColumns.DATA), null, null, null)
+                ?.use { if (it.moveToFirst()) it.getString(0) else null }
+            if (!path.isNullOrBlank()) MediaScannerConnection.scanFile(context, arrayOf(path), null, null)
+        }
+    }
+}
+
+internal class AudioTagRecoveryException(val backup: File, cause: Exception) : Exception(cause)

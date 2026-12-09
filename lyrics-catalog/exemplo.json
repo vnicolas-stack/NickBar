@@ -1,0 +1,18 @@
+[
+  {
+    "title": "Faixa de demonstração",
+    "artist": "NickBar Teste",
+    "album": "Exemplos",
+    "duration": 120,
+    "hasWordSync": true,
+    "syncedLyrics": "[00:01.00]<00:01.00>Esta <00:01.40>é <00:01.75>uma <00:02.20>faixa <00:02.80>de <00:03.00>teste.",
+    "plainLyrics": "Esta é uma faixa de teste."
+  },
+  {
+    "title": "Faixa de demonstração",
+    "artist": "NickBar Teste",
+    "album": "Exemplos",
+    "duration": 153,
+    "syncedLyrics": "[00:04.00]Outra gravação para testar."
+  }
+]
