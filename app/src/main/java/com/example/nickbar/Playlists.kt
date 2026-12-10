@@ -15,6 +15,7 @@ data class Playlist(
     val trackIds: List<Long>,
     val description: String = "",
     val cover: String? = null,
+    val smartRules: SmartRules? = null,
 )
 
 /** Guarda as playlists num arquivo JSON dentro do app (playlists.json). */
@@ -32,6 +33,7 @@ class PlaylistStore(private val context: Context) {
                 trackIds = List(ids.length()) { ids.getLong(it) },
                 description = entry.optString("description"),
                 cover = entry.optString("cover").takeIf { it.isNotBlank() },
+                smartRules = entry.optJSONObject("smartRules")?.let { SmartRules.read(it) },
             )
         }
     } catch (_: Exception) {
@@ -46,7 +48,9 @@ class PlaylistStore(private val context: Context) {
             for (playlist in list) {
                 entries.put(JSONObject().put("id", playlist.id).put("name", playlist.name)
                     .put("tracks", JSONArray(playlist.trackIds)).put("description", playlist.description)
-                    .put("cover", playlist.cover.orEmpty()))
+                    .put("cover", playlist.cover.orEmpty()).apply {
+                        playlist.smartRules?.let { put("smartRules", it.toJson()) }
+                    })
             }
             val output = runCatching { file.startWrite() }.getOrNull() ?: return@execute
             try {

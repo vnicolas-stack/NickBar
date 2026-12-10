@@ -2,6 +2,7 @@ package com.example.nickbar
 
 import android.content.Context
 import android.content.SharedPreferences
+import android.net.Uri
 import android.util.Log
 import org.yaml.snakeyaml.Yaml
 import org.yaml.snakeyaml.LoaderOptions
@@ -38,12 +39,14 @@ object LyricsRepository {
     private fun prefs(context: Context): SharedPreferences =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
-    suspend fun load(context: Context, track: Track, embedded: String?): LyricsResult = withContext(Dispatchers.IO) {
-        val raw = getManual(context, track).ifBlank { embedded.orEmpty() }
-            .ifBlank { mp4Lyrics(context, track).orEmpty() }
-            .ifBlank { findLocalLyrics(context, track).orEmpty() }
-        fromRaw(raw.ifBlank { OnlineLyrics.find(context, track) })
-    }
+    suspend fun load(context: Context, track: Track, embedded: String?, lyricsFolder: Uri? = null): LyricsResult =
+        withContext(Dispatchers.IO) {
+            val raw = getManual(context, track).ifBlank { embedded.orEmpty() }
+                .ifBlank { mp4Lyrics(context, track).orEmpty() }
+                .ifBlank { findLocalLyrics(context, track).orEmpty() }
+                .ifBlank { findReservedLyrics(context, track, lyricsFolder).orEmpty() }
+            fromRaw(raw.ifBlank { OnlineLyrics.find(context, track) })
+        }
 
     fun getManual(context: Context, track: Track): String = prefs(context).getString(MANUAL_PREFIX + cacheKey(track), "").orEmpty()
 

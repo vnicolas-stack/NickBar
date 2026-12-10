@@ -8,6 +8,13 @@ import android.net.Uri
 import android.provider.MediaStore
 import android.util.LruCache
 import android.util.Size
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -16,11 +23,21 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
@@ -145,21 +162,26 @@ object CoverLoader {
     }
 }
 
-/** Capa do álbum; usa o ícone do NickBar como reserva. */
+private data class CoverResult(val bitmap: ImageBitmap?)
+
+/** Capa do álbum com o N do NickBar como reserva. */
 @Composable
 fun Cover(
     track: Track?,
     sizeDp: Dp,
     modifier: Modifier = Modifier,
     cornerRadius: Dp = 12.dp,
+    animatePlaceholder: Boolean = false,
 ) {
     val ctx = LocalContext.current
     val px = with(LocalDensity.current) { sizeDp.roundToPx() }.coerceIn(64, 720)
     val revision = CoverLoader.revision(track?.uri)
-    val bmp by produceState<ImageBitmap?>(null, track?.uri, px, revision) {
-        value = null
-        if (track != null) {
-            value = withContext(Dispatchers.IO) { CoverLoader.load(ctx, track, px, revision) }?.asImageBitmap()
+    val result by key(track?.uri, px, revision) {
+        produceState<CoverResult?>(null) {
+            val bitmap = track?.let {
+                withContext(Dispatchers.IO) { CoverLoader.load(ctx, it, px, revision) }
+            }
+            value = CoverResult(bitmap?.asImageBitmap())
         }
     }
     Box(
@@ -169,7 +191,7 @@ fun Cover(
             .background(PanelHi),
         contentAlignment = Alignment.Center,
     ) {
-        val b = bmp
+        val b = result?.bitmap
         if (b != null) {
             Image(
                 bitmap = b,
@@ -177,12 +199,68 @@ fun Cover(
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize(),
             )
-        } else {
-            Image(
-                painter = painterResource(R.drawable.ic_launcher_foreground),
-                contentDescription = null,
-                modifier = Modifier.size(sizeDp * 0.62f),
-            )
+        } else if (result != null || track == null) {
+            CoverPlaceholder(sizeDp * 0.86f, animatePlaceholder && track != null)
         }
     }
+}
+
+@Composable
+private fun CoverPlaceholder(sizeDp: Dp, animated: Boolean) {
+    val painter = painterResource(R.drawable.cover_placeholder)
+    val tint = TextMain.copy(alpha = 0.68f)
+    if (!animated) {
+        Image(painter, contentDescription = null, modifier = Modifier.size(sizeDp), colorFilter = ColorFilter.tint(tint))
+        return
+    }
+
+    val motion = rememberInfiniteTransition(label = "Cover motion")
+    val tilt = motion.animateFloat(
+        initialValue = -15f,
+        targetValue = 15f,
+        animationSpec = infiniteRepeatable(tween(6800, easing = FastOutSlowInEasing), RepeatMode.Reverse),
+        label = "Cover tilt",
+    )
+    val bob = motion.animateFloat(
+        initialValue = -1f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(5100, easing = FastOutSlowInEasing), RepeatMode.Reverse),
+        label = "Cover float",
+    )
+    val sweep = motion.animateFloat(
+        initialValue = -0.30f,
+        targetValue = 1.30f,
+        animationSpec = infiniteRepeatable(tween(10000, easing = LinearEasing)),
+        label = "Cover shine",
+    )
+    Image(
+        painter,
+        contentDescription = null,
+        colorFilter = ColorFilter.tint(tint),
+        modifier = Modifier.size(sizeDp)
+            .graphicsLayer {
+                rotationZ = tilt.value
+                translationY = bob.value * size.height * 0.045f
+                compositingStrategy = CompositingStrategy.Offscreen
+            }
+            .drawWithCache {
+                val sheen = Brush.linearGradient(
+                    colors = listOf(Color.Transparent, Color.White.copy(alpha = 0.84f), Color.Transparent),
+                    start = Offset(-size.width * 0.085f, size.height * 0.49f),
+                    end = Offset(size.width * 0.085f, size.height * 0.51f),
+                )
+                onDrawWithContent {
+                    drawContent()
+                    val center = size.width * sweep.value
+                    translate(left = center) {
+                        drawRect(
+                            brush = sheen,
+                            topLeft = Offset(-size.width * 0.16f, 0f),
+                            size = size.copy(width = size.width * 0.32f),
+                            blendMode = BlendMode.SrcAtop,
+                        )
+                    }
+                }
+            },
+    )
 }

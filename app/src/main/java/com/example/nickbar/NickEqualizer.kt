@@ -1,6 +1,12 @@
 package com.example.nickbar
 
 import android.content.Context
+import android.media.AudioDeviceCallback
+import android.media.AudioDeviceInfo
+import android.media.AudioManager
+import android.os.Handler
+import android.os.Looper
+import android.os.SystemClock
 import android.media.audiofx.AudioEffect
 import android.media.audiofx.Equalizer
 import android.media.audiofx.PresetReverb
@@ -28,27 +34,28 @@ internal val reverbLabels = listOf("Desativada", "Sala pequena", "Sala média", 
 
 @UnstableApi
 @Suppress("DEPRECATION")
-internal class NickEqualizer(context: Context, private val player: ExoPlayer) : Player.Listener {
+internal class NickEqualizer(private val context: Context, private val player: ExoPlayer) : Player.Listener {
     private val prefs = context.getSharedPreferences("nickbar_equalizer", Context.MODE_PRIVATE)
     private var attachedSession = -1
     private var effect: Equalizer? = null
     private var reverb: PresetReverb? = null
     private var secondary: ExoPlayer? = null
-    private var levels = prefs.getString("bands", "").orEmpty().split(',')
-        .mapNotNull { entry ->
-            val frequency = entry.substringBefore(':').toIntOrNull() ?: return@mapNotNull null
-            val gain = entry.substringAfter(':').toIntOrNull() ?: return@mapNotNull null
-            frequency to gain
-        }.toMap()
-
-    val enabled = mutableStateOf(prefs.getBoolean("enabled", false))
+    val automaticProfiles = mutableStateOf(prefs.getBoolean("automatic_profiles", false))
+    val output = mutableStateOf(AudioOutputRoute.profile(context))
+    private var lastRouteCheck = 0L
+    private var levels = loadBands()
+    val enabled = mutableStateOf(prefs.getBoolean(profileKey("enabled"), prefs.getBoolean("enabled", false)))
     val bands = mutableStateOf<List<EqBand>>(emptyList())
     val limits = mutableStateOf(-1500..1500)
-    val reverbIndex = mutableIntStateOf(prefs.getInt("reverb", 0).coerceIn(reverbLabels.indices))
+    val reverbIndex = mutableIntStateOf(prefs.getInt(profileKey("reverb"), prefs.getInt("reverb", 0)).coerceIn(reverbLabels.indices))
     val reverbFailed = mutableStateOf(false)
 
     init {
         player.addListener(this)
+        context.getSystemService(AudioManager::class.java)?.registerAudioDeviceCallback(object : AudioDeviceCallback() {
+            override fun onAudioDevicesAdded(addedDevices: Array<out AudioDeviceInfo>) { refreshOutput(force = true) }
+            override fun onAudioDevicesRemoved(removedDevices: Array<out AudioDeviceInfo>) { refreshOutput(force = true) }
+        }, Handler(Looper.getMainLooper()))
         attach(player.audioSessionId)
         applyReverb()
     }
@@ -56,6 +63,45 @@ internal class NickEqualizer(context: Context, private val player: ExoPlayer) : 
     override fun onEvents(player: Player, events: Player.Events) {
         val session = this.player.audioSessionId
         if (session != attachedSession) attach(session)
+        refreshOutput()
+    }
+
+    private fun profileKey(key: String): String =
+        if (automaticProfiles.value) "${output.value.name}/$key" else key
+
+    private fun loadBands() = prefs.getString(profileKey("bands"), prefs.getString("bands", "")).orEmpty()
+        .split(',').mapNotNull { entry ->
+            val frequency = entry.substringBefore(':').toIntOrNull() ?: return@mapNotNull null
+            val gain = entry.substringAfter(':').toIntOrNull() ?: return@mapNotNull null
+            frequency to gain
+        }.toMap()
+
+    fun setAutomaticProfiles(enabled: Boolean) {
+        if (enabled == automaticProfiles.value) return
+        saveBands()
+        automaticProfiles.value = enabled
+        prefs.edit().putBoolean("automatic_profiles", enabled).apply()
+        output.value = AudioOutputRoute.profile(context)
+        applyProfile()
+    }
+
+    fun refreshOutput(force: Boolean = false) {
+        val now = SystemClock.elapsedRealtime()
+        if (!force && now - lastRouteCheck < 1000L) return
+        lastRouteCheck = now
+        val route = AudioOutputRoute.profile(context)
+        if (route == output.value) return
+        if (automaticProfiles.value) saveBands()
+        output.value = route
+        if (automaticProfiles.value) applyProfile()
+    }
+
+    private fun applyProfile() {
+        levels = loadBands()
+        enabled.value = prefs.getBoolean(profileKey("enabled"), prefs.getBoolean("enabled", false))
+        reverbIndex.intValue = prefs.getInt(profileKey("reverb"), prefs.getInt("reverb", 0)).coerceIn(reverbLabels.indices)
+        attach(player.audioSessionId)
+        applyReverb()
     }
 
     private fun attach(sessionId: Int) {
@@ -86,7 +132,7 @@ internal class NickEqualizer(context: Context, private val player: ExoPlayer) : 
         val status = runCatching { effect?.setEnabled(value) }.getOrNull()
         if (status != AudioEffect.SUCCESS) return
         enabled.value = value
-        prefs.edit().putBoolean("enabled", value).apply()
+        prefs.edit().putBoolean(profileKey("enabled"), value).apply()
     }
 
     fun adjust(index: Int, gain: Int) {
@@ -100,7 +146,7 @@ internal class NickEqualizer(context: Context, private val player: ExoPlayer) : 
     }
 
     fun saveBands() {
-        prefs.edit().putString("bands", levels.entries.joinToString(",") { "${it.key}:${it.value}" }).apply()
+        prefs.edit().putString(profileKey("bands"), levels.entries.joinToString(",") { "${it.key}:${it.value}" }).apply()
     }
 
     fun preset(preset: EqPreset) {
@@ -115,7 +161,7 @@ internal class NickEqualizer(context: Context, private val player: ExoPlayer) : 
     fun useReverb(index: Int) {
         reverbIndex.intValue = index.coerceIn(reverbLabels.indices)
         applyReverb()
-        prefs.edit().putInt("reverb", reverbIndex.intValue).apply()
+        prefs.edit().putInt(profileKey("reverb"), reverbIndex.intValue).apply()
     }
 
     fun attachOverlap(other: ExoPlayer?) {

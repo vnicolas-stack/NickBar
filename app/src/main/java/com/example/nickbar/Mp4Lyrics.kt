@@ -5,14 +5,37 @@ import java.io.FileInputStream
 import java.nio.ByteBuffer
 import java.nio.channels.FileChannel
 
-// The lyrics atom can be after the audio payload. Skip unrelated atoms by size.
-internal fun mp4Lyrics(context: Context, track: Track): String? {
-    if (track.format !in setOf("M4A", "MP4", "ALAC", "M4B")) return null
+private val LYRICS_ATOM = 0xa96c7972.toInt()
+private const val TEMPO_ATOM = 0x746d706f  // tmpo
+internal val mp4MetadataFormats = setOf("M4A", "MP4", "ALAC", "M4B")
+
+// Metadata may follow the audio payload. Traverse atom sizes without reading unrelated data.
+internal fun mp4Lyrics(context: Context, track: Track): String? =
+    readMp4Metadata(context, track, LYRICS_ATOM) { channel, payload, size ->
+        if (size !in 9L..1_000_008L) return@readMp4Metadata null
+        val encoding = channel.bytesAt(payload, 4).int and 0xffffff
+        val data = channel.bytesAt(payload + 8, (size - 8).toInt()).array()
+        data.toString(if (encoding == 2) Charsets.UTF_16BE else Charsets.UTF_8).trimEnd('\u0000')
+    }
+
+internal fun mp4Tempo(context: Context, track: Track): Double? =
+    readMp4Metadata(context, track, TEMPO_ATOM) { channel, payload, size ->
+        if (size != 10L) return@readMp4Metadata null
+        (channel.bytesAt(payload + 8, 2).short.toInt() and 0xffff).takeIf { it > 0 }?.toDouble()
+    }
+
+private fun <T> readMp4Metadata(
+    context: Context,
+    track: Track,
+    atom: Int,
+    readData: (FileChannel, Long, Long) -> T?,
+): T? {
+    if (track.format !in mp4MetadataFormats) return null
     return runCatching {
         context.contentResolver.openAssetFileDescriptor(track.uri, "r")?.use { fd ->
             FileInputStream(fd.fileDescriptor).channel.use { channel ->
                 val end = if (fd.declaredLength >= 0) fd.startOffset + fd.declaredLength else channel.size()
-                lyricsAtom(channel, fd.startOffset, end, 0, false)
+                findAtomData(channel, fd.startOffset, end, 0, atom, false, readData)
             }
         }
     }.getOrNull()
@@ -27,7 +50,10 @@ private fun FileChannel.bytesAt(offset: Long, count: Int): ByteBuffer {
     return buffer
 }
 
-private fun lyricsAtom(channel: FileChannel, start: Long, end: Long, depth: Int, lyrics: Boolean): String? {
+private fun <T> findAtomData(
+    channel: FileChannel, start: Long, end: Long, depth: Int, atom: Int, found: Boolean,
+    readData: (FileChannel, Long, Long) -> T?,
+): T? {
     if (depth > 7) return null
     var pos = start
     while (end - pos >= 8) {
@@ -44,14 +70,10 @@ private fun lyricsAtom(channel: FileChannel, start: Long, end: Long, depth: Int,
         val payload = pos + head
         val next = pos + size
         when (type) {
-            0x64617461 -> if (lyrics && next - payload in 9L..1_000_008L) {
-                val encoding = channel.bytesAt(payload, 4).int and 0xffffff
-                val data = channel.bytesAt(payload + 8, (next - payload - 8).toInt()).array()
-                return data.toString(if (encoding == 2) Charsets.UTF_16BE else Charsets.UTF_8).trimEnd('\u0000')
-            }
-            0x6d6f6f76, 0x75647461, 0x6d657461, 0x696c7374, 0xa96c7972.toInt() -> {
+            0x64617461 -> if (found) readData(channel, payload, next - payload)?.let { return it }
+            0x6d6f6f76, 0x75647461, 0x6d657461, 0x696c7374, atom -> {
                 val body = payload + if (type == 0x6d657461) 4 else 0
-                lyricsAtom(channel, body, next, depth + 1, type == 0xa96c7972.toInt())?.let { return it }
+                findAtomData(channel, body, next, depth + 1, atom, type == atom, readData)?.let { return it }
             }
         }
         pos = next

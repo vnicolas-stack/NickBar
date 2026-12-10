@@ -76,6 +76,8 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
     private val playlistStore = PlaylistStore(app)
     private val folderStore = MusicFolders(app)
     var musicFolders by mutableStateOf(folderStore.saved()); private set
+    internal var lyricsFolder by mutableStateOf(folderStore.savedLyricsFolder())
+        private set
     var libraryLoading by mutableStateOf(false); private set
     var libraryError by mutableStateOf<String?>(null); private set
     private val librarySnapshot = LibrarySnapshot(app)
@@ -165,8 +167,13 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
                     val item = player.getMediaItemAt(index)
                     if (item.mediaId != track.id.toString()) continue
                     val metadata = item.mediaMetadata.buildUpon()
-                        .setTitle(updated.title).setArtist(updated.artist).setAlbumTitle(updated.album).build()
-                    player.replaceMediaItem(index, item.buildUpon().setMediaMetadata(metadata).build())
+                        .setTitle(updated.title).setArtist(updated.artist).setAlbumTitle(updated.album)
+                    edit.extraTags[ExtraAudioTag.BPM]?.let { value ->
+                        val extras = item.mediaMetadata.extras?.let { Bundle(it) } ?: Bundle()
+                        extras.putString(EDITED_TEMPO, value)
+                        metadata.setExtras(extras)
+                    }
+                    player.replaceMediaItem(index, item.buildUpon().setMediaMetadata(metadata.build()).build())
                 }
                 closeTagEditor()
             } catch (error: CancellationException) {
@@ -201,7 +208,15 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
     var repeatMode by mutableIntStateOf(player.repeatMode); private set
 
     var query by mutableStateOf("")
-    var sort by mutableStateOf(SortMode.ARTIST)
+    var sort by mutableStateOf(
+        SortMode.entries.firstOrNull { it.name == playbackPrefs.getString("sort_mode", null) } ?: SortMode.ARTIST,
+    )
+        private set
+
+    fun chooseSort(mode: SortMode) {
+        sort = mode
+        playbackPrefs.edit().putString("sort_mode", mode.name).apply()
+    }
     var descending by mutableStateOf(playbackPrefs.getBoolean("sort_descending", false))
         private set
 
@@ -236,12 +251,60 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
     val genres: List<Group> by derivedStateOf { genreGroups(tracks) }
 
     val current: Track? get() = queue.getOrNull(currentIndex)
+    private val history = PlayerHolder.listeningHistory
+    internal val mostPlayed by derivedStateOf { history.mostPlayed(tracks) }
+    private var libraryClock by mutableLongStateOf(System.currentTimeMillis())
+    val smartTracks by derivedStateOf {
+        val now = libraryClock
+        val favorites = playlists.firstOrNull { it.id == FAVORITES_ID }?.trackIds.orEmpty().toSet()
+        playlists.mapNotNull { playlist ->
+            playlist.smartRules?.let { playlist.id to history.match(it, tracks, favorites, now) }
+        }.toMap()
+    }
+
+    internal fun syncPlayer() {
+        libraryClock = System.currentTimeMillis()
+        syncQueue()
+    }
+
+    private fun syncQueue(preferLibrary: Boolean = false, timelineChanged: Boolean = false) {
+        val count = player.mediaItemCount
+        val selected = player.currentMediaItemIndex
+        if (preferLibrary || queue.size != count ||
+            (count > 0 && queue.getOrNull(selected)?.id?.toString() != player.currentMediaItem?.mediaId) ||
+            (timelineChanged && queue.indices.any { queue[it].id.toString() != player.getMediaItemAt(it).mediaId })) {
+            val known = (PlayerHolder.originalOrder + queue + tracks).associateBy { it.id.toString() }
+            val restored = (0 until count).map { index ->
+                val item = player.getMediaItemAt(index)
+                val metadata = item.mediaMetadata
+                known[item.mediaId] ?: Track(
+                    id = item.mediaId.toLongOrNull() ?: item.mediaId.hashCode().toLong(),
+                    uri = item.localConfiguration?.uri ?: metadata.artworkUri ?: Uri.EMPTY,
+                    title = metadata.title?.toString().orEmpty(),
+                    artist = metadata.artist?.toString().orEmpty(),
+                    album = metadata.albumTitle?.toString().orEmpty(),
+                    durationMs = metadata.durationMs ?: 0L,
+                    trackNumber = 0, year = 0, sizeBytes = 0L,
+                    fileName = metadata.extras?.getString("format")?.let { "track.$it" }.orEmpty(),
+                    bitrateKbps = metadata.extras?.getInt("bitrate") ?: 0,
+                )
+            }
+            if (queue != restored) queue = restored
+            if (PlayerHolder.originalOrder.isEmpty()) PlayerHolder.originalOrder = queue
+        }
+        currentIndex = if (count == 0) -1 else player.currentMediaItemIndex
+        positionMs = if (count == 0) 0L else player.currentPosition.coerceAtLeast(0L)
+        isPlaying = player.isPlaying
+    }
 
     private val listener = object : Player.Listener {
         override fun onIsPlayingChanged(playing: Boolean) { isPlaying = playing }
         override fun onRepeatModeChanged(mode: Int) { repeatMode = mode }
-        override fun onMediaItemTransition(item: MediaItem?, reason: Int) {
-            if (queue.isNotEmpty()) currentIndex = player.currentMediaItemIndex
+        override fun onEvents(player: Player, events: Player.Events) {
+            if (events.containsAny(Player.EVENT_TIMELINE_CHANGED, Player.EVENT_MEDIA_ITEM_TRANSITION,
+                    Player.EVENT_POSITION_DISCONTINUITY, Player.EVENT_IS_PLAYING_CHANGED)) {
+                syncQueue(timelineChanged = events.contains(Player.EVENT_TIMELINE_CHANGED))
+            }
         }
     }
 
@@ -250,6 +313,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
         changeSpeed(playbackPrefs.getInt("speed_step", 20))
         isPlaying = player.isPlaying
         player.addListener(listener)
+        syncQueue()
         viewModelScope.launch {
             while (true) {
                 if (PlayerHolder.uiActive) {
@@ -270,6 +334,15 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
                 }
             }
         }
+    }
+
+    internal fun setLyricsFolder(uri: Uri?): Boolean = try {
+        lyricsFolder = folderStore.setLyricsFolder(uri)
+        true
+    } catch (_: SecurityException) {
+        false
+    } catch (_: IllegalArgumentException) {
+        false
     }
 
     internal fun addMusicFolder(uri: Uri): Boolean = try {
@@ -314,6 +387,12 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
                 } else null
                 if (!cached.isNullOrEmpty()) {
                     tracks = cached
+                    syncQueue(preferLibrary = true)
+                    val resume = pendingResume
+                    if (player.mediaItemCount == 0 && playbackSettings.resumeEnabled.value && resume != null) {
+                        val cachedIds = cached.map(Track::id).toSet()
+                        if (resume.ids.all { it in cachedIds } && restoreQueue(resume, cached)) pendingResume = null
+                    }
                     libraryLoading = false
                 }
 
@@ -323,22 +402,15 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
                 }
                 val found = withContext(Dispatchers.IO) { sortLibrary(scanned) }
                 tracks = found
-                if (player.mediaItemCount > 0 && queue.isEmpty()) {
-                    // Recupera a fila do serviço mesmo quando a seleção de pastas mudou.
-                    val known = (found + PlayerHolder.originalOrder).associateBy { it.id.toString() }
-                    val currentItemIndex = player.currentMediaItemIndex
-                    val restored = (0 until player.mediaItemCount).mapNotNull { index ->
-                        known[player.getMediaItemAt(index).mediaId]
-                    }
-                    if (restored.size == player.mediaItemCount) {
-                        queue = restored
-                        currentIndex = currentItemIndex
-                    }
-                    isPlaying = player.isPlaying
-                } else if (player.mediaItemCount == 0 && found.isNotEmpty()) {
+                libraryClock = System.currentTimeMillis()
+                history.markLibrary(found, libraryClock)
+                if (player.mediaItemCount > 0) {
+                    syncQueue(preferLibrary = true)
+                    pendingResume = null
+                } else if (found.isNotEmpty()) {
                     val resume = pendingResume
                     pendingResume = null
-                    if (resume == null || !restoreQueue(resume, found)) {
+                    if (!playbackSettings.resumeEnabled.value || resume == null || !restoreQueue(resume, found)) {
                         setQueue(visible.ifEmpty { found }, 0, autoplay = false)
                     }
                 }
@@ -390,6 +462,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
     // ---------- fila ----------
 
     private fun setQueue(list: List<Track>, start: Int, autoplay: Boolean, playlistId: String? = null) {
+        playbackSettings.clearLoop()
         playbackSettings.usePlaylistMix(playlistId?.takeUnless { it == FAVORITES_ID })
         PlayerHolder.originalOrder = list
         val ordered: List<Track>
@@ -445,14 +518,17 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
         player.addMediaItem(at, track.toMediaItem())
     }
 
-    fun addToQueue(track: Track) {
+    fun addToQueue(track: Track) = addToQueue(listOf(track))
+
+    internal fun addToQueue(tracks: List<Track>) {
+        if (tracks.isEmpty()) return
         if (queue.isEmpty()) {
-            setQueue(listOf(track), 0, autoplay = true)
+            setQueue(tracks, 0, autoplay = true)
             return
         }
-        queue = queue + track
-        PlayerHolder.originalOrder = PlayerHolder.originalOrder + track
-        player.addMediaItem(track.toMediaItem())
+        queue = queue + tracks
+        PlayerHolder.originalOrder = PlayerHolder.originalOrder + tracks
+        player.addMediaItems(tracks.map { it.toMediaItem() })
     }
 
     fun removeFromQueue(index: Int) {
@@ -472,19 +548,24 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
         val cur = currentIndex
         if (index !in queue.indices || cur < 0 || index == cur) return
         val target = if (index < cur) cur else cur + 1
-        player.moveMediaItem(index, target)
-        val l = queue.toMutableList()
-        val item = l.removeAt(index)
-        l.add(target, item)
-        queue = l
+        moveQueueItem(index, target)
+    }
+
+    internal fun moveQueueItem(from: Int, to: Int) {
+        if (from !in queue.indices || to !in queue.indices || from == to) return
+        queue = queue.toMutableList().apply { add(to, removeAt(from)) }
+        if (!shuffle) PlayerHolder.originalOrder = queue
+        player.moveMediaItem(from, to)
         currentIndex = player.currentMediaItemIndex
+        playbackSettings.save(queueChanged = true)
     }
 
     fun clearUpcoming() {
         val ci = currentIndex
         if (ci < 0 || ci + 1 >= queue.size) return
-        player.removeMediaItems(ci + 1, queue.size)
+        val end = queue.size
         queue = queue.take(ci + 1)
+        player.removeMediaItems(ci + 1, end)
         val ids = queue.map { it.id }.toSet()
         PlayerHolder.originalOrder = PlayerHolder.originalOrder.filter { it.id in ids }
     }
@@ -544,6 +625,16 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
     fun createPlaylist(name: String, first: Track? = null) {
         val p = Playlist(java.util.UUID.randomUUID().toString(), name, listOfNotNull(first?.id))
         savePlaylists(playlists + p)
+    }
+
+    internal fun saveSmartPlaylist(id: String?, name: String, rules: SmartRules) {
+        if (id == null) {
+            savePlaylists(playlists + Playlist(java.util.UUID.randomUUID().toString(), name, emptyList(), smartRules = rules))
+        } else {
+            savePlaylists(playlists.map {
+                if (it.id == id && it.smartRules != null) it.copy(name = name, smartRules = rules) else it
+            })
+        }
     }
 
     internal fun editPlaylist(id: String, name: String, description: String, cover: String?) {
@@ -606,7 +697,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
 
     fun addToPlaylist(id: String, track: Track) = savePlaylists(
         playlists.map { p ->
-            if (p.id == id && track.id !in p.trackIds) p.copy(trackIds = p.trackIds + track.id) else p
+            if (p.id == id && p.smartRules == null && track.id !in p.trackIds) p.copy(trackIds = p.trackIds + track.id) else p
         }
     )
 
@@ -617,6 +708,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
     )
 
     fun playlistTracks(p: Playlist): List<Track> {
+        if (p.smartRules != null) return smartTracks[p.id].orEmpty()
         val byId = tracks.associateBy { it.id }
         return p.trackIds.mapNotNull { byId[it] }
     }
@@ -644,7 +736,8 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
      * um fone Bluetooth muda o atraso sem precisar abrir as configurações.
      */
     private fun refreshVisualizerRoute() {
-        val bt = AudioOutputRoute.isBluetooth(getApplication<Application>())
+        PlayerHolder.equalizer.refreshOutput()
+        val bt = PlayerHolder.equalizer.output.value == OutputProfile.BLUETOOTH
         val delay = if (bt) 700 else 300
         bluetoothOutput = bt
         if (vizDelayMs != delay) {
@@ -655,7 +748,13 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
 
     // ---------- controles ----------
 
-    fun togglePlay() { if (player.isPlaying) player.pause() else player.play() }
+    fun togglePlay() {
+        if (player.isPlaying) player.pause()
+        else if (player.mediaItemCount > 0) {
+            if (player.playbackState == Player.STATE_IDLE) player.prepare()
+            player.play()
+        }
+    }
     fun next() { if (player.hasNextMediaItem()) player.seekToNextMediaItem() }
     fun previous() {
         if (player.currentPosition > 3000 || !player.hasPreviousMediaItem()) player.seekTo(0)

@@ -47,7 +47,7 @@ internal fun EqualizerPanel(eq: NickEqualizer, close: () -> Unit) {
     val bands = eq.bands.value
     val enabled = eq.enabled.value
     var reverbMenu by remember { mutableStateOf(false) }
-    var selectedPreset by remember { mutableStateOf<EqPreset?>(null) }
+    var selectedPreset by remember(eq.output.value, eq.automaticProfiles.value) { mutableStateOf<EqPreset?>(null) }
 
     NickBarDialog(
         onDismissRequest = { eq.saveBands(); close() },
@@ -63,6 +63,13 @@ internal fun EqualizerPanel(eq: NickEqualizer, close: () -> Unit) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Text(ui(R.string.nb_ajuste_de_frequencias), Modifier.weight(1f), color = TextMain)
                     Switch(checked = enabled, enabled = bands.isNotEmpty(), onCheckedChange = eq::setEnabled)
+                }
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(ui(R.string.nb_output_profiles), color = TextMain)
+                        Text(ui(eq.output.value.label), color = TextDim, fontSize = 12.sp)
+                    }
+                    Switch(checked = eq.automaticProfiles.value, onCheckedChange = eq::setAutomaticProfiles)
                 }
                 if (bands.isEmpty()) {
                     Text(ui(R.string.nb_equalizador_indisponivel_nesta_sessao_inicie_uma_faixa_e_tente_novamen), color = TextDim)

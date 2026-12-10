@@ -5,6 +5,14 @@ import android.content.res.Configuration
 import android.content.res.Resources
 import java.util.Locale
 
+internal enum class DisplayLanguage(val tag: String, val displayName: String, val flag: String) {
+    SYSTEM("", "", "🌐"),
+    PORTUGUESE("pt-BR", "Português (Brasil)", "🇧🇷"),
+    ENGLISH("en", "English", "🇺🇸"),
+    SPANISH("es", "Español", "🇪🇸"),
+    FRENCH("fr", "Français", "🇫🇷"),
+}
+
 internal object AppLanguage {
     private lateinit var resources: Resources
     fun choice(context: Context): String = context.getSharedPreferences("language", 0)

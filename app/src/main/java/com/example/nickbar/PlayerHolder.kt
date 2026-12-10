@@ -38,6 +38,9 @@ object PlayerHolder {
     internal lateinit var playbackPreferences: PlaybackPreferences
         private set
 
+    internal lateinit var listeningHistory: ListeningHistory
+        private set
+
     internal lateinit var equalizer: NickEqualizer
         private set
 
@@ -62,6 +65,7 @@ object PlayerHolder {
             .build()
             .also {
                 equalizer = NickEqualizer(app, it)
+                listeningHistory = ListeningHistory(app)
                 playbackPreferences = PlaybackPreferences(app, it)
             }
     }

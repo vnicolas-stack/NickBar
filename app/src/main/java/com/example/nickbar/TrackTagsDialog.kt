@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.OutlinedTextField
@@ -22,6 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.media3.common.util.UnstableApi
@@ -61,11 +63,13 @@ internal fun TrackTagsDialog(vm: PlayerViewModel, track: Track) {
     val extraValues = extraResult?.getOrNull()
     val extraTags = extraValues.orEmpty().mapNotNull { (field, original) ->
         val value = extraDraft[field.name]?.trim() ?: return@mapNotNull null
-        if (value == original) null else field to value
+        if (value == original) null
+        else field to if (field == ExtraAudioTag.BPM) value.replace(',', '.') else value
     }.toMap()
-    val invalidExtras = extraTags.any { (field, value) ->
-        field.numeric && value.isNotEmpty() && (value.toIntOrNull() ?: 0) <= 0
+    val invalidNumbers = extraTags.any { (field, value) ->
+        field != ExtraAudioTag.BPM && field.numeric && value.isNotEmpty() && (value.toIntOrNull() ?: 0) <= 0
     }
+    val invalidBpm = extraTags[ExtraAudioTag.BPM]?.let { !AudioTagWriter.validTempoEdit(track, it) } ?: false
     val edit = AudioTagEdit(title.trim(), artist.trim(), album.trim(), genre.trim(), artwork, extraTags)
     val editsAudio = edit.title != track.title || edit.artist != track.artist ||
         edit.album != track.album || edit.genre != track.genre || artwork != null || extraTags.isNotEmpty()
@@ -77,7 +81,7 @@ internal fun TrackTagsDialog(vm: PlayerViewModel, track: Track) {
     }
     val idle = !vm.savingTags && !awaitingPermission
     val enabled = idle && AudioTagWriter.supports(track)
-    val canSave = enabled && !invalidExtras && (extraDraft.isEmpty() || extraValues != null) && editsAudio && title.isNotBlank() && (artwork == null || image != null)
+    val canSave = enabled && !invalidNumbers && !invalidBpm && (extraDraft.isEmpty() || extraValues != null) && editsAudio && title.isNotBlank() && (artwork == null || image != null)
     val close = { if (!vm.savingTags && !awaitingPermission) vm.closeTagEditor() }
 
     NickBarDialog(
@@ -121,15 +125,21 @@ internal fun TrackTagsDialog(vm: PlayerViewModel, track: Track) {
                             label = { Text(ui(field.label)) },
                             singleLine = field != ExtraAudioTag.COMMENT,
                             minLines = if (field == ExtraAudioTag.COMMENT) 2 else 1,
-                            keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
-                                keyboardType = if (field.numeric) androidx.compose.ui.text.input.KeyboardType.Number
-                                else androidx.compose.ui.text.input.KeyboardType.Text,
-                            ),
+                            keyboardOptions = KeyboardOptions(keyboardType = when {
+                                field == ExtraAudioTag.BPM && AudioTagWriter.allowsFractionalTempo(track) -> KeyboardType.Decimal
+                                field.numeric -> KeyboardType.Number
+                                else -> KeyboardType.Text
+                            }),
+                            isError = field == ExtraAudioTag.BPM && invalidBpm,
                             enabled = enabled,
                             modifier = Modifier.fillMaxWidth(),
                         )
                     }
-                    if (invalidExtras) Text(ui(R.string.nb_tag_invalid_number), color = TextDim)
+                    if (invalidNumbers) Text(ui(R.string.nb_tag_invalid_number), color = TextDim)
+                    if (invalidBpm) Text(ui(
+                        if (AudioTagWriter.allowsFractionalTempo(track)) R.string.nb_tag_invalid_bpm
+                        else R.string.nb_tag_invalid_bpm_integer,
+                    ), color = TextDim)
                 }
                 vm.tagError?.let { Text(it, color = TextMain) }
             }

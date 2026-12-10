@@ -1,5 +1,6 @@
 package com.example.nickbar
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -111,7 +112,7 @@ internal fun CrossfadeSettings(settings: PlaybackPreferences, close: () -> Unit)
         onDismissRequest = close,
         title = { Text(ui(R.string.nb_configuracoes_de_reproducao)) },
         text = {
-            Column {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 androidx.compose.foundation.layout.Row(
                     verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
                 ) {

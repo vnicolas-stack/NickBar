@@ -7,6 +7,7 @@ import android.provider.DocumentsContract.Document
 import android.provider.MediaStore
 import java.io.File
 import java.io.InputStream
+import java.util.Locale
 
 private const val MAX_LRC_BYTES = 1_000_000
 
@@ -17,22 +18,7 @@ internal fun findLocalLyrics(context: Context, track: Track): String? {
     val targetName = fileName.substringBeforeLast('.') + ".lrc"
     val folder = track.documentFolder
     if (folder != null) {
-        val result = runCatching {
-            val id = DocumentsContract.getDocumentId(folder)
-            val children = DocumentsContract.buildChildDocumentsUriUsingTree(folder, id)
-            val projection = arrayOf(Document.COLUMN_DOCUMENT_ID, Document.COLUMN_DISPLAY_NAME)
-            val uri = resolver.query(children, projection, null, null, null)?.use { cursor ->
-                var found: Uri? = null
-                while (cursor.moveToNext()) {
-                    if (cursor.getString(1)?.equals(targetName, ignoreCase = true) == true) {
-                        found = DocumentsContract.buildDocumentUriUsingTree(folder, cursor.getString(0))
-                        break
-                    }
-                }
-                found
-            }
-            uri?.let { resolver.openInputStream(it)?.use(::readLrc) }
-        }.getOrNull()
+        val result = readFolderLyrics(context, folder, listOf(targetName), tree = false)
         if (!result.isNullOrBlank()) return result
     }
     return runCatching {
@@ -44,6 +30,39 @@ internal fun findLocalLyrics(context: Context, track: Track): String? {
         lrc?.inputStream()?.use(::readLrc)
     }.getOrNull()
 }
+
+internal fun findReservedLyrics(context: Context, track: Track, folder: Uri?): String? {
+    if (folder == null) return null
+    val stem = track.fileName.substringBeforeLast('.').ifBlank { track.title }.takeIf(String::isNotBlank)
+        ?: return null
+    return readFolderLyrics(context, folder, listOf("lrc", "ttml", "lyricsfile", "txt").map { "$stem.$it" }, tree = true)
+}
+
+private fun readFolderLyrics(context: Context, folder: Uri, names: List<String>, tree: Boolean): String? =
+    runCatching {
+        val resolver = context.contentResolver
+        val id = if (tree) DocumentsContract.getTreeDocumentId(folder) else DocumentsContract.getDocumentId(folder)
+        val children = DocumentsContract.buildChildDocumentsUriUsingTree(folder, id)
+        val orderedKeys = names.map { it.lowercase(Locale.ROOT) }
+        val wanted = orderedKeys.toHashSet()
+        val found = mutableMapOf<String, String>()
+        val projection = arrayOf(Document.COLUMN_DOCUMENT_ID, Document.COLUMN_DISPLAY_NAME, Document.COLUMN_MIME_TYPE)
+        resolver.query(children, projection, null, null, null)?.use { cursor ->
+            while (cursor.moveToNext() && found.size < wanted.size) {
+                if (cursor.getString(2) == Document.MIME_TYPE_DIR) continue
+                val fileId = cursor.getString(0) ?: continue
+                val name = cursor.getString(1)?.lowercase(Locale.ROOT) ?: continue
+                if (name in wanted) found.putIfAbsent(name, fileId)
+            }
+        }
+        orderedKeys.firstNotNullOfOrNull { key ->
+            val fileId = found[key] ?: return@firstNotNullOfOrNull null
+            runCatching {
+                val uri = DocumentsContract.buildDocumentUriUsingTree(folder, fileId)
+                resolver.openInputStream(uri)?.use(::readLrc)?.takeIf(String::isNotBlank)
+            }.getOrNull()
+        }
+    }.getOrNull()
 
 internal fun readLrc(stream: InputStream): String? {
     val data = stream.readLimited(MAX_LRC_BYTES)

@@ -83,6 +83,7 @@ class Detail(
     val subtitle: String,
     val tracks: List<Track>,
     val playlistId: String? = null,
+    val mostPlayed: Boolean = false,
 )
 
 @Composable
@@ -117,6 +118,7 @@ fun TrackRow(
     modifier: Modifier = Modifier,
     onLongClick: (() -> Unit)? = null,
     selected: Boolean? = null,
+    extraInfo: String? = null,
     menu: @Composable (() -> Unit) -> Unit,
 ) {
     val rowBackground by animateColorAsState(if (active) PanelHi else Color.Transparent, tween(220), label = "trackBackground")
@@ -141,7 +143,8 @@ fun TrackRow(
                 maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
             Text(
-                "${fmtTime(track.durationMs)}  ·  ${track.artist}",
+                listOfNotNull(extraInfo, fmtTime(track.durationMs), track.artist.takeIf(String::isNotBlank))
+                    .joinToString("  ·  "),
                 color = if (active) Accent else TextDim,
                 fontSize = 13.sp,
                 maxLines = 1, overflow = TextOverflow.Ellipsis,
@@ -169,7 +172,7 @@ private fun TrackMenuButton(menu: @Composable (() -> Unit) -> Unit) {
 
 @UnstableApi
 @Composable
-private fun TrackActions(
+internal fun TrackActions(
     vm: PlayerViewModel,
     track: Track,
     onAddToPlaylist: (Track) -> Unit,
@@ -234,7 +237,7 @@ fun TrackListView(
                         selected = if (selected.isEmpty()) null else t.id in selected,
                     ) { dismiss ->
                         TrackActions(vm, t, onAddToPlaylist, dismiss)
-                        if (playlistId != null) {
+                        if (playlistId != null && vm.playlists.none { it.id == playlistId && it.smartRules != null }) {
                             DropdownMenuItem(
                                 text = { Text(ui(R.string.nb_remover_desta_playlist)) },
                                 onClick = { dismiss(); vm.removeFromPlaylist(playlistId, t) },
@@ -292,16 +295,23 @@ fun GroupList(groups: List<Group>, onOpen: (Group) -> Unit) {
 @UnstableApi
 @Composable
 fun DetailScreen(vm: PlayerViewModel, d: Detail, onBack: () -> Unit, onAdd: (Track) -> Unit) {
+    if (d.mostPlayed) {
+        MostPlayedScreen(vm, onBack, onAdd)
+        return
+    }
     val playlist = vm.playlists.firstOrNull { it.id == d.playlistId }
     var editing by remember(d) { mutableStateOf(false) }
-    if (editing && playlist != null) {
+    if (editing && playlist?.smartRules != null) {
+        SmartPlaylistEditor(playlist, { editing = false }) { name, rules -> vm.saveSmartPlaylist(playlist.id, name, rules) }
+    } else if (editing && playlist != null) {
         PlaylistEditor(playlist, dismiss = { editing = false }) { name, description, cover ->
             vm.editPlaylist(playlist.id, name, description, cover)
         }
     }
-    val tracks = remember(d, vm.playlists, vm.tracks) {
+    val selectedSmartTracks = playlist?.takeIf { it.smartRules != null }?.let(vm::playlistTracks)
+    val tracks = remember(d, vm.playlists, vm.tracks, selectedSmartTracks) {
         if (d.playlistId != null) {
-            vm.playlists.firstOrNull { it.id == d.playlistId }?.let { vm.playlistTracks(it) }.orEmpty()
+            selectedSmartTracks ?: playlist?.let(vm::playlistTracks).orEmpty()
         } else d.tracks.mapNotNull { old -> vm.tracks.firstOrNull { it.id == old.id } }
     }
     var mixing by rememberSaveable { mutableStateOf(false) }
@@ -343,7 +353,7 @@ fun DetailScreen(vm: PlayerViewModel, d: Detail, onBack: () -> Unit, onAdd: (Tra
                 }
                 Column {
                     TextButton(onClick = { editing = true }) { Text(ui(R.string.nb_editar_playlist)) }
-                    if (playlist.id != FAVORITES_ID && tracks.size >= 2) {
+                    if (playlist.smartRules == null && playlist.id != FAVORITES_ID && tracks.size >= 2) {
                         TextButton(onClick = { mixing = true }) { Text(ui(R.string.nb_transicoes)) }
                     }
                 }
@@ -383,15 +393,21 @@ fun NameDialog(title: String, onDismiss: () -> Unit, onConfirm: (String) -> Unit
 
 @UnstableApi
 @Composable
-fun PlaylistsScreen(vm: PlayerViewModel, onOpen: (Playlist) -> Unit) {
+fun PlaylistsScreen(vm: PlayerViewModel, onOpenMostPlayed: () -> Unit, onOpen: (Playlist) -> Unit) {
     var editId by rememberSaveable { mutableStateOf<String?>(null) }
     val editing = vm.playlists.firstOrNull { it.id == editId }
-    if (editing != null) {
+    if (editing?.smartRules != null) {
+        SmartPlaylistEditor(editing, { editId = null }) { name, rules -> vm.saveSmartPlaylist(editing.id, name, rules) }
+    } else if (editing != null) {
         PlaylistEditor(editing, dismiss = { editId = null }) { name, description, cover ->
             vm.editPlaylist(editing.id, name, description, cover)
         }
     }
     var creating by remember { mutableStateOf(false) }
+    var creatingSmart by rememberSaveable { mutableStateOf(false) }
+    if (creatingSmart) {
+        SmartPlaylistEditor(null, { creatingSmart = false }) { name, rules -> vm.saveSmartPlaylist(null, name, rules) }
+    }
     Column(Modifier.fillMaxSize()) {
         Row(
             Modifier.fillMaxWidth().clickable { creating = true }.padding(horizontal = 12.dp, vertical = 8.dp),
@@ -404,10 +420,28 @@ fun PlaylistsScreen(vm: PlayerViewModel, onOpen: (Playlist) -> Unit) {
             Spacer(Modifier.width(12.dp))
             Text(ui(R.string.nb_nova_playlist), color = Accent, fontWeight = FontWeight.SemiBold)
         }
+        TextButton(onClick = { creatingSmart = true }, modifier = Modifier.padding(horizontal = 12.dp)) {
+            Text(ui(R.string.nb_smart_new))
+        }
         if (vm.playlists.isEmpty()) {
             Hint(ui(R.string.nb_nenhuma_playlist_ainda_crie_uma_acima_ou_use_o_menu_de_uma_musica_adic))
         }
         LazyColumn(Modifier.fillMaxSize()) {
+            item(key = "most-played") {
+                Row(
+                    Modifier.fillMaxWidth().clickable(onClick = onOpenMostPlayed)
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Cover(vm.mostPlayed.firstOrNull()?.track, 56.dp, cornerRadius = 16.dp)
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(ui(R.string.nb_most_played), color = TextMain, fontWeight = FontWeight.SemiBold)
+                        Text(ui(R.string.nb_1_s_musicas, vm.mostPlayed.size), color = TextDim, fontSize = 13.sp)
+                    }
+                    Text("›", color = Accent, fontSize = 24.sp, modifier = Modifier.padding(horizontal = 8.dp))
+                }
+            }
             items(vm.playlists, key = { it.id }) { p ->
                 var menu by remember(p.id) { mutableStateOf(false) }
                 Row(
@@ -423,7 +457,10 @@ fun PlaylistsScreen(vm: PlayerViewModel, onOpen: (Playlist) -> Unit) {
                             color = TextMain, fontWeight = FontWeight.SemiBold,
                             maxLines = 1, overflow = TextOverflow.Ellipsis,
                         )
-                        Text(ui(R.string.nb_1_s_musicas, p.trackIds.size), color = TextDim, fontSize = 13.sp)
+                        val count = if (p.smartRules == null) p.trackIds.size else vm.playlistTracks(p).size
+                        val subtitle = ui(R.string.nb_1_s_musicas, count)
+                        Text(if (p.smartRules == null) subtitle else "${ui(R.string.nb_smart_playlist)} · $subtitle",
+                            color = TextDim, fontSize = 13.sp)
                         if (p.description.isNotBlank()) {
                             Text(p.description, color = TextDim, fontSize = 12.sp, maxLines = 1,
                                 overflow = TextOverflow.Ellipsis)
@@ -472,7 +509,7 @@ fun AddToPlaylistDialog(vm: PlayerViewModel, track: Track, onDismiss: () -> Unit
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 TextButton(onClick = { creating = true }) { Text(ui(R.string.nb_nova_playlist_plus), color = Accent) }
-                vm.playlists.forEach { p ->
+                vm.playlists.filter { it.smartRules == null }.forEach { p ->
                     TextButton(onClick = { vm.addToPlaylist(p.id, track); onDismiss() }) {
                         Text(p.name, color = TextMain)
                     }
@@ -579,6 +616,7 @@ fun NowPlayingScreen(
     var showLyrics by rememberSaveable { mutableStateOf(false) }
     var showEqualizer by rememberSaveable { mutableStateOf(false) }
     var showSpeed by remember { mutableStateOf(false) }
+    var showLoop by rememberSaveable { mutableStateOf(false) }
 
     // o visualizador só gasta CPU enquanto esta tela está aberta
     DisposableEffect(Unit) {
@@ -622,6 +660,10 @@ fun NowPlayingScreen(
                         text = { Text(ui(R.string.nb_equalizador)) },
                         onClick = { dismiss(); showEqualizer = true },
                     )
+                    DropdownMenuItem(
+                        text = { Text(ui(R.string.nb_loop_title)) },
+                        onClick = { dismiss(); showLoop = true },
+                    )
                     TrackActions(vm, t, onAddToPlaylist, dismiss)
                 }
             }
@@ -662,6 +704,8 @@ fun NowPlayingScreen(
             }
         }
     }
+
+    if (showLoop && t != null) SegmentLoopDialog(vm) { showLoop = false }
 
     if (showEqualizer) {
         EqualizerPanel(PlayerHolder.equalizer) { showEqualizer = false }
@@ -711,7 +755,7 @@ private fun PlayerArtwork(vm: PlayerViewModel, t: Track?, side: androidx.compose
     }
     Box(Modifier.size(side).then(swipe), contentAlignment = Alignment.Center) {
         Crossfade(targetState = t, animationSpec = tween(220), label = "cover") { track ->
-            Cover(track, side, cornerRadius = 24.dp)
+            Cover(track, side, cornerRadius = 24.dp, animatePlaceholder = true)
         }
     }
 }
@@ -757,11 +801,18 @@ private fun PlayerTrackDetails(vm: PlayerViewModel, t: Track?) {
 @Composable
 private fun PlayerAudioInfo(vm: PlayerViewModel, track: Track) {
     val measuredKbps by rememberPlaybackBitrate(vm, track)
+    val baseTempo by rememberPlaybackTempo(vm.player, track)
+    val locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
+    val tempoFormat = remember(locale) {
+        java.text.NumberFormat.getNumberInstance(locale).apply { maximumFractionDigits = 1 }
+    }
+    val tempoLabel = baseTempo?.let { "${tempoFormat.format(it)}\u00a0BPM" } ?: "BPM\u00a0—"
     val bitrate = measuredKbps ?: track.bitrateKbps
     val line = listOfNotNull(
         track.format.ifEmpty { null },
         if (bitrate > 0) "$bitrate kbps" else null,
         vm.audioInfo.ifEmpty { null },
+        tempoLabel,
     ).joinToString("  |  ")
     Text(
         line,
@@ -916,68 +967,3 @@ private fun PlaybackModeButton(
         }
     }
 }
-
-/** Fila de reprodução: o que está tocando e o que vem depois. */
-@UnstableApi
-@Composable
-fun QueueScreen(vm: PlayerViewModel, onClose: () -> Unit) {
-    val listState = rememberLazyListState(
-        initialFirstVisibleItemIndex = (vm.currentIndex - 1).coerceAtLeast(0),
-    )
-    Column(
-        Modifier
-            .fillMaxSize()
-            .background(Bg)
-            .pointerInput(Unit) { detectTapGestures { } }
-            .statusBarsPadding()
-            .navigationBarsPadding(),
-    ) {
-        Row(Modifier.fillMaxWidth().padding(start = 4.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconBtn(Ico.BACK, onClose)
-            Column(Modifier.weight(1f).padding(start = 4.dp)) {
-                Text(ui(R.string.nb_fila_de_reproducao), color = TextMain, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
-                Text(
-                    ui(R.string.nb_1_s_musicas, vm.queue.size) + if (vm.shuffle) " · aleatório" else "",
-                    color = TextDim, fontSize = 12.sp,
-                )
-            }
-            TextButton(onClick = vm::clearUpcoming) { Text(ui(R.string.nb_limpar_proximas), color = Accent, fontSize = 13.sp) }
-        }
-        if (vm.queue.isEmpty()) {
-            Hint(ui(R.string.nb_a_fila_esta_vazia))
-        } else {
-            LazyColumn(Modifier.fillMaxSize(), state = listState) {
-                itemsIndexed(vm.queue, key = { i, t -> "$i-${t.id}" }) { i, t ->
-                    TrackRow(
-                        track = t,
-                        active = i == vm.currentIndex,
-                        modifier = Modifier.animateItem(),
-                        onClick = { vm.playQueueIndex(i) },
-                    ) { dismiss ->
-                        DropdownMenuItem(
-                            text = { Text(ui(R.string.nb_tocar_agora)) },
-                            onClick = { dismiss(); vm.playQueueIndex(i) },
-                        )
-                        DropdownMenuItem(
-                            text = { Text(ui(R.string.nb_editar_etiquetas)) },
-                            onClick = { dismiss(); vm.tagTarget = t },
-                        )
-                        DropdownMenuItem(text = { Text(ui(R.string.nb_excluir_do_dispositivo)) },
-                            onClick = { dismiss(); vm.deleteTargets = listOf(t) })
-                        if (i != vm.currentIndex) {
-                            DropdownMenuItem(
-                                text = { Text(ui(R.string.nb_tocar_a_seguir)) },
-                                onClick = { dismiss(); vm.moveToNext(i) },
-                            )
-                        }
-                        DropdownMenuItem(
-                            text = { Text(ui(R.string.nb_remover_da_fila)) },
-                            onClick = { dismiss(); vm.removeFromQueue(i) },
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
-

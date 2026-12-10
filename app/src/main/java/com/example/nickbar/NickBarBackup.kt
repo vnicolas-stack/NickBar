@@ -16,7 +16,9 @@ internal object NickBarBackup {
         val entries = JSONArray()
         for (playlist in playlists) {
             entries.put(JSONObject().put("id", playlist.id).put("name", playlist.name)
-                .put("tracks", JSONArray(playlist.trackIds)).put("description", playlist.description))
+                .put("tracks", JSONArray(playlist.trackIds)).put("description", playlist.description).apply {
+                    playlist.smartRules?.let { put("smartRules", it.toJson()) }
+                })
         }
         val backup = JSONObject()
             .put("format", "NickBar")
@@ -43,7 +45,9 @@ internal object NickBarBackup {
             val name = entry.getString("name")
             require(id.isNotBlank() && name.isNotBlank())
             val ids = entry.getJSONArray("tracks")
-            Playlist(id, name, List(ids.length()) { ids.getLong(it) }.distinct(), entry.optString("description").take(500))
+            Playlist(id, name, List(ids.length()) { ids.getLong(it) }.distinct(),
+                entry.optString("description").take(500),
+                smartRules = entry.optJSONObject("smartRules")?.let { SmartRules.read(it) })
         }
         val tags = backup.getJSONObject("tags")
         val lyrics = backup.getJSONObject("lyrics")

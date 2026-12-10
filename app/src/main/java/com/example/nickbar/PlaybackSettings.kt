@@ -2,9 +2,11 @@ package com.example.nickbar
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
@@ -24,18 +26,23 @@ import androidx.compose.ui.unit.sp
 import androidx.media3.common.util.UnstableApi
 
 @UnstableApi
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun PlaybackSettings(settings: PlaybackPreferences) {
     var showTimer by remember { mutableStateOf(false) }
     val running = settings.timerDeadline.longValue > 0 || settings.timerUntilTrackEnd.value
-    Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp)) {
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text("ReplayGain", color = TextDim, fontSize = 12.sp)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
             for (mode in ReplayGainMode.entries) {
                 FilterChip(
                     selected = settings.replayGainMode.value == mode,
                     onClick = { settings.setReplayGain(mode) },
                     label = { Text(localizedLabel(mode.label)) },
+                    modifier = Modifier.heightIn(min = 48.dp),
                 )
             }
         }
@@ -53,7 +60,7 @@ internal fun PlaybackSettings(settings: PlaybackPreferences) {
             onDismissRequest = { showTimer = false },
             title = { Text(ui(R.string.nb_temporizador_de_sono)) },
             text = {
-                Column {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(
                         Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -62,9 +69,14 @@ internal fun PlaybackSettings(settings: PlaybackPreferences) {
                         Text(ui(R.string.nb_ativar_temporizador), modifier = Modifier.weight(1f))
                         Switch(checked = enabled, onCheckedChange = { enabled = it })
                     }
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        FilterChip(selected = !untilEnd, onClick = { untilEnd = false }, label = { Text(ui(R.string.nb_em_minutos)) })
-                        FilterChip(selected = untilEnd, onClick = { untilEnd = true }, label = { Text(ui(R.string.nb_fim_da_faixa)) })
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        FilterChip(selected = !untilEnd, onClick = { untilEnd = false },
+                            label = { Text(ui(R.string.nb_em_minutos)) }, modifier = Modifier.heightIn(min = 48.dp))
+                        FilterChip(selected = untilEnd, onClick = { untilEnd = true },
+                            label = { Text(ui(R.string.nb_fim_da_faixa)) }, modifier = Modifier.heightIn(min = 48.dp))
                     }
                     if (!untilEnd) {
                         OutlinedTextField(

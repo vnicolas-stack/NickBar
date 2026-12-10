@@ -31,6 +31,7 @@ internal enum class ExtraAudioTag(val key: FieldKey, val label: Int, val numeric
     YEAR(FieldKey.YEAR, R.string.nb_tag_year, numeric = true),
     TRACK(FieldKey.TRACK, R.string.nb_tag_track_number, numeric = true),
     DISC(FieldKey.DISC_NO, R.string.nb_tag_disc_number, numeric = true),
+    BPM(FieldKey.BPM, R.string.nb_tag_bpm, numeric = true),
     COMMENT(FieldKey.COMMENT, R.string.nb_tag_comment),
 }
 
@@ -38,6 +39,21 @@ internal object AudioTagWriter {
     private val formats = setOf("mp3", "flac", "m4a", "mp4", "ogg", "oga", "wav", "aif", "aiff")
 
     fun supports(track: Track) = track.format.lowercase(Locale.ROOT) in formats
+
+    fun supportsTempo(track: Track): Boolean =
+        track.format in setOf("MP3", "FLAC", "M4A", "MP4", "OGG", "OGA")
+
+    fun allowsFractionalTempo(track: Track): Boolean = track.format in setOf("FLAC", "OGG", "OGA")
+
+    fun validTempoEdit(track: Track, value: String): Boolean {
+        if (value.isBlank()) return true
+        if (allowsFractionalTempo(track)) {
+            val normalized = value.replace(',', '.')
+            return normalized.toBigDecimalOrNull()?.signum() == 1 && parseTempo(normalized) != null
+        }
+        val number = value.toIntOrNull() ?: return false
+        return number in 1..Short.MAX_VALUE.toInt() && parseTempo(value) != null
+    }
 
     fun readExtraTags(context: Context, track: Track): Map<ExtraAudioTag, String> {
         require(supports(track))
@@ -48,7 +64,12 @@ internal object AudioTagWriter {
             }
             TagOptionSingleton.getInstance().setAndroid(true)
             val tag = AudioFileIO.read(file).tag
-            return ExtraAudioTag.entries.associateWith { field -> tag?.getFirst(field.key).orEmpty() }
+            return ExtraAudioTag.entries
+                .filter { it != ExtraAudioTag.BPM || supportsTempo(track) }
+                .associateWith { field ->
+                    if (field == ExtraAudioTag.BPM) runCatching { tag?.getFirst(field.key) }.getOrNull().orEmpty()
+                    else tag?.getFirst(field.key).orEmpty()
+                }
         } finally {
             file.delete()
         }
@@ -69,6 +90,9 @@ internal object AudioTagWriter {
 
     fun save(context: Context, track: Track, edit: AudioTagEdit): Long {
         require(supports(track))
+        edit.extraTags[ExtraAudioTag.BPM]?.let {
+            require(supportsTempo(track) && validTempoEdit(track, it))
+        }
         val resolver = context.contentResolver
         val directory = java.nio.file.Files.createTempDirectory(context.cacheDir.toPath(), "audio-tags-").toFile()
         val original = File(directory, "original")
@@ -116,10 +140,14 @@ internal object AudioTagWriter {
             check(verified != null)
             for ((key, value) in fields) {
                 val actual = verified.getFirst(key)
-                if (key == FieldKey.TRACK || key == FieldKey.DISC_NO) {
-                    check(actual.substringBefore('/').toIntOrNull() == value.toIntOrNull())
-                } else {
-                    check(actual == value)
+                when (key) {
+                    FieldKey.TRACK, FieldKey.DISC_NO ->
+                        check(actual.substringBefore('/').toIntOrNull() == value.toIntOrNull())
+                    FieldKey.BPM -> {
+                        val expectedTempo = parseTempo(value)
+                        check(if (value.isBlank()) actual.isBlank() else expectedTempo != null && parseTempo(actual) == expectedTempo)
+                    }
+                    else -> check(actual == value)
                 }
             }
             check(edit.artwork == null || verified.firstArtwork?.binaryData?.isNotEmpty() == true)

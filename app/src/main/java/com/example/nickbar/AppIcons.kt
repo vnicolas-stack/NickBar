@@ -23,7 +23,7 @@ import androidx.compose.ui.unit.dp
 enum class Ico {
     PLAY, PAUSE, PREV, NEXT, SHUFFLE, REPEAT, QUEUE,
     SETTINGS, SEARCH, CLOSE, MORE, BACK, DOWN,
-    NOTE, PERSON, DISC, GRID,
+    NOTE, PERSON, DISC, GRID, PLUS, CHECK, HANDLE,
 }
 
 /** Ícone desenhado direto no Canvas, numa grade de 24x24. Leve e sempre da cor certa. */
@@ -43,6 +43,19 @@ fun PlayerIcon(kind: Ico, color: Color, modifier: Modifier = Modifier.size(24.dp
         }
 
         when (kind) {
+            Ico.PLUS -> {
+                drawLine(color, p(5f, 12f), p(19f, 12f), sw, StrokeCap.Round)
+                drawLine(color, p(12f, 5f), p(12f, 19f), sw, StrokeCap.Round)
+            }
+            Ico.CHECK -> {
+                drawLine(color, p(5f, 12f), p(10f, 17f), sw, StrokeCap.Round)
+                drawLine(color, p(10f, 17f), p(19f, 7f), sw, StrokeCap.Round)
+            }
+            Ico.HANDLE -> {
+                for (y in listOf(7f, 12f, 17f)) {
+                    drawLine(color, p(6f, y), p(18f, y), sw, StrokeCap.Round)
+                }
+            }
             Ico.PLAY -> tri(8f, 5f, 19f, 12f, 8f, 19f)
             Ico.PAUSE -> {
                 drawRoundRect(color, p(6f, 5f), Size(4f * s, 14f * s), CornerRadius(1f * s))

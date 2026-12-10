@@ -150,12 +150,12 @@ fun LyricsScreen(
         )
     }
 
-    LaunchedEffect(track?.id, retry, embedded) {
+    LaunchedEffect(track?.id, retry, embedded, vm.lyricsFolder) {
         lines = emptyList()
         plain = ""
         loading = track != null
         if (track != null) {
-            val result = LyricsRepository.load(context, track, embedded)
+            val result = LyricsRepository.load(context, track, embedded, vm.lyricsFolder)
             lines = result.lines
             plain = result.plainText
             message = result.message

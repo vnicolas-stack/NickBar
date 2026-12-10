@@ -22,6 +22,24 @@ internal class MusicFolders(private val context: Context) {
         prefs.getString("folders", "").orEmpty().lineSequence().filter(String::isNotBlank)
             .map(Uri::parse).distinct().take(MAX_MUSIC_FOLDERS).toList()
 
+    fun savedLyricsFolder(): Uri? =
+        prefs.getString("lyrics_folder", null)?.takeIf(String::isNotBlank)?.let(Uri::parse)
+
+    fun setLyricsFolder(uri: Uri?): Uri? {
+        val previous = savedLyricsFolder()
+        if (uri != null) {
+            require(DocumentsContract.isTreeUri(uri))
+            resolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        prefs.edit().putString("lyrics_folder", uri?.toString()).apply()
+        if (previous != null && previous != uri && previous !in saved()) {
+            runCatching {
+                resolver.releasePersistableUriPermission(previous, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+        }
+        return uri
+    }
+
     fun add(current: List<Uri>, uri: Uri): List<Uri> {
         if (current.size >= MAX_MUSIC_FOLDERS || uri in current) return current
         try {
@@ -37,8 +55,9 @@ internal class MusicFolders(private val context: Context) {
         save(remaining)
         try {
             val writable = resolver.persistedUriPermissions.any { it.uri == uri && it.isWritePermission }
-            resolver.releasePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION or
-                (if (writable) Intent.FLAG_GRANT_WRITE_URI_PERMISSION else 0))
+            val releaseRead = if (uri == savedLyricsFolder()) 0 else Intent.FLAG_GRANT_READ_URI_PERMISSION
+            val flags = releaseRead or (if (writable) Intent.FLAG_GRANT_WRITE_URI_PERMISSION else 0)
+            if (flags != 0) resolver.releasePersistableUriPermission(uri, flags)
         } catch (_: SecurityException) {
             // A pasta já perdeu o acesso antes de ser removida da lista.
         }

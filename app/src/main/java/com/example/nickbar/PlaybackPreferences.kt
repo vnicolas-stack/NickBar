@@ -21,10 +21,25 @@ internal data class QueueSnapshot(
     val repeat: Int,
 )
 
+internal data class SegmentLoop(val mediaId: String, val start: Long, val end: Long? = null)
+
 @UnstableApi
 internal class PlaybackPreferences(context: Context, private val player: ExoPlayer) : Player.Listener {
     private val prefs = context.getSharedPreferences("nickbar_resume", Context.MODE_PRIVATE)
     private val handler = Handler(Looper.getMainLooper())
+    val resumeEnabled = mutableStateOf(prefs.getBoolean("resume_enabled", true))
+    val loop = mutableStateOf<SegmentLoop?>(null)
+    private val loopTick = object : Runnable {
+        override fun run() {
+            val segment = loop.value ?: return
+            val end = segment.end ?: return
+            if (player.currentMediaItem?.mediaId != segment.mediaId || !player.isPlaying) return
+            val position = player.currentPosition
+            if (position !in segment.start until end) player.seekTo(segment.start)
+            val remaining = ((end - position) / player.playbackParameters.speed).toLong()
+            handler.postDelayed(this, remaining.coerceIn(18L, 180L))
+        }
+    }
     private var savedOrder: List<Track>? = null
     private var savedIds: List<Long>? = null
     val timerMinutes = mutableIntStateOf(prefs.getInt("timer_minutes", 30).coerceIn(1, 180))
@@ -40,8 +55,8 @@ internal class PlaybackPreferences(context: Context, private val player: ExoPlay
     private val crossfade = Crossfade(context.applicationContext, player, { from, to ->
         val overrides = mixPlaylistId?.let { id -> prefs.getInt(mixKey(id, from.mediaId, to.mediaId), -1) } ?: -1
         if (overrides >= 0) overrides else if (crossfadeEnabled.value) crossfadeSeconds.intValue else 0
-    }, { timerUntilTrackEnd.value }, {
-        mixPlaylistId != null || crossfadeEnabled.value && crossfadeSeconds.intValue > 0
+    }, { timerUntilTrackEnd.value || loop.value?.end != null }, {
+        loop.value?.end == null && (mixPlaylistId != null || crossfadeEnabled.value && crossfadeSeconds.intValue > 0)
     })
 
     private fun mixKey(id: String, from: String, to: String) = "mix/$id/$from/$to"
@@ -71,6 +86,40 @@ internal class PlaybackPreferences(context: Context, private val player: ExoPlay
         crossfade.restart()
     }
 
+    private var listeningId: String? = null
+    private var listeningSince: Long? = null
+    private var listenedMs = 0L
+    private var requiredMs = 30_000L
+    private var counted = false
+    private val listeningCheckpoint = Runnable { updateListening() }
+
+    private fun updateListening(newTrack: Boolean = false, finished: Boolean = false) {
+        handler.removeCallbacks(listeningCheckpoint)
+        val now = SystemClock.elapsedRealtime()
+        listeningSince?.let { listenedMs += now - it }
+        listeningSince = null
+        val previous = listeningId
+        if (previous != null && !counted && listenedMs >= requiredMs) {
+            PlayerHolder.listeningHistory.countPlayback(previous)
+            counted = true
+        }
+
+        val item = player.currentMediaItem
+        val id = item?.mediaId?.takeIf { it.toLongOrNull() != null }
+        if (newTrack || finished || listeningId != id) {
+            listeningId = id
+            listenedMs = 0L
+            counted = false
+            requiredMs = 30_000L
+        }
+        val duration = player.duration.takeIf { it > 0L } ?: item?.mediaMetadata?.durationMs ?: 0L
+        if (duration > 0L) requiredMs = minOf(30_000L, (duration / 2).coerceAtLeast(1L))
+        if (id != null && player.isPlaying && !counted) {
+            listeningSince = now
+            handler.postDelayed(listeningCheckpoint, (requiredMs - listenedMs).coerceAtLeast(1L))
+        }
+    }
+
     private val checkpoint = object : Runnable {
         override fun run() {
             save()
@@ -86,7 +135,51 @@ internal class PlaybackPreferences(context: Context, private val player: ExoPlay
         player.addListener(this)
     }
 
+    fun setResumeEnabled(enabled: Boolean) {
+        resumeEnabled.value = enabled
+        prefs.edit().putBoolean("resume_enabled", enabled).apply()
+        if (enabled) {
+            save(queueChanged = true)
+        } else {
+            prefs.edit().remove("queue").remove("original").remove("index").remove("position").apply()
+            savedIds = null
+            savedOrder = null
+        }
+    }
+
+    fun setLoopStart() {
+        val item = player.currentMediaItem ?: return
+        clearLoop()
+        loop.value = SegmentLoop(item.mediaId, player.currentPosition.coerceAtLeast(0L))
+    }
+
+    fun setLoopEnd(): Boolean {
+        val segment = loop.value ?: return false
+        if (segment.mediaId != player.currentMediaItem?.mediaId) return false
+        val duration = player.duration
+        val position = if (duration > 500L) player.currentPosition.coerceAtMost(duration - 180L) else player.currentPosition
+        if (position < segment.start + 300L) return false
+        loop.value = segment.copy(end = position)
+        crossfade.restart()
+        player.seekTo(segment.start)
+        scheduleLoop()
+        return true
+    }
+
+    fun clearLoop() {
+        val active = loop.value?.end != null
+        loop.value = null
+        handler.removeCallbacks(loopTick)
+        if (active) crossfade.restart()
+    }
+
+    private fun scheduleLoop() {
+        handler.removeCallbacks(loopTick)
+        if (loop.value?.end != null && player.isPlaying) handler.post(loopTick)
+    }
+
     fun restore(): QueueSnapshot? = runCatching {
+        if (!resumeEnabled.value) return@runCatching null
         fun ids(key: String): List<Long> {
             val array = JSONArray(prefs.getString(key, "[]") ?: "[]")
             return List(array.length(), array::getLong)
@@ -100,7 +193,7 @@ internal class PlaybackPreferences(context: Context, private val player: ExoPlay
     }.getOrNull()
 
     fun save(queueChanged: Boolean = false) {
-        if (player.mediaItemCount == 0 && savedIds == null) return
+        if (!resumeEnabled.value || player.mediaItemCount == 0 && savedIds == null) return
         val edit = prefs.edit()
         if (queueChanged || savedIds == null) {
             val ids = (0 until player.mediaItemCount).mapNotNull { player.getMediaItemAt(it).mediaId.toLongOrNull() }
@@ -166,6 +259,19 @@ internal class PlaybackPreferences(context: Context, private val player: ExoPlay
             handler.removeCallbacks(checkpoint)
             if (player.isPlaying) handler.postDelayed(checkpoint, 10_000L)
         }
+        if (events.containsAny(Player.EVENT_MEDIA_ITEM_TRANSITION, Player.EVENT_IS_PLAYING_CHANGED)) {
+            if (events.contains(Player.EVENT_MEDIA_ITEM_TRANSITION)) clearLoop()
+            if (player.isPlaying) PlayerHolder.listeningHistory.markPlayed(player.currentMediaItem?.mediaId)
+            scheduleLoop()
+        }
+        if (events.containsAny(Player.EVENT_MEDIA_ITEM_TRANSITION, Player.EVENT_IS_PLAYING_CHANGED,
+                Player.EVENT_PLAYBACK_STATE_CHANGED)) {
+            updateListening(
+                newTrack = events.contains(Player.EVENT_MEDIA_ITEM_TRANSITION),
+                finished = player.playbackState == Player.STATE_ENDED,
+            )
+        }
+        if (events.contains(Player.EVENT_POSITION_DISCONTINUITY)) scheduleLoop()
         if (events.containsAny(Player.EVENT_TRACKS_CHANGED, Player.EVENT_MEDIA_ITEM_TRANSITION)) updateGain()
         if (timerUntilTrackEnd.value && player.playbackState == Player.STATE_ENDED) {
             setTimer(timerMinutes.intValue, enabled = false)

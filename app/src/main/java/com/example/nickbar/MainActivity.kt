@@ -6,15 +6,18 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import android.Manifest
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.viewModels
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.horizontalScroll
@@ -23,9 +26,14 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -62,6 +70,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -75,25 +84,59 @@ import kotlinx.coroutines.withContext
 
 @UnstableApi
 class MainActivity : ComponentActivity() {
+    private val updates by viewModels<NickBarUpdateModel>()
+    private val playerModel by viewModels<PlayerViewModel>()
+    private var introRun by mutableIntStateOf(0)
+    private var returningFromAppAction = false
+
     override fun attachBaseContext(base: android.content.Context) {
         super.attachBaseContext(AppLanguage.configure(base))
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        if (savedInstanceState == null) introRun = 1
+        enableEdgeToEdge(navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT))
+        window.isNavigationBarContrastEnforced = false
         DiscordPresence.init(this)
-        setContent { PurpleTheme { App() } }
+        setContent {
+            PurpleTheme {
+                NickBarStartup(updates, introRun) { ready ->
+                    App(vm = playerModel, ready = ready, onCheckUpdate = updates::check)
+                }
+            }
+        }
     }
 
     override fun onStart() {
         super.onStart()
         PlaybackService.onAppOpened()
         PlayerHolder.player(this)
+        playerModel.syncPlayer()
         PlayerHolder.playbackPreferences.enforceTimer()
         // o visualizador só roda se a tela "Tocando agora" estiver aberta
         PlayerHolder.uiActive = true
         PlayerHolder.spectrum.enabled = PlayerHolder.visualizerShown
+    }
+
+    override fun onRestart() {
+        super.onRestart()
+        if (!returningFromAppAction) introRun = introRun.coerceAtLeast(1) + 1
+    }
+
+    override fun onResume() {
+        super.onResume()
+        returningFromAppAction = false
+    }
+
+    override fun startActivityForResult(intent: Intent, requestCode: Int, options: Bundle?) {
+        returningFromAppAction = true
+        try {
+            super.startActivityForResult(intent, requestCode, options)
+        } catch (failure: RuntimeException) {
+            returningFromAppAction = false
+            throw failure
+        }
     }
 
     override fun onStop() {
@@ -114,7 +157,11 @@ private enum class NavTab(val label: String, val icon: Ico) {
 
 @UnstableApi
 @Composable
-fun App(vm: PlayerViewModel = viewModel()) {
+fun App(
+    vm: PlayerViewModel = viewModel(),
+    ready: Boolean = true,
+    onCheckUpdate: () -> Unit = {},
+) {
     val ctx = LocalContext.current
     val permission = if (Build.VERSION.SDK_INT >= 33)
         Manifest.permission.READ_MEDIA_AUDIO else Manifest.permission.READ_EXTERNAL_STORAGE
@@ -129,7 +176,8 @@ fun App(vm: PlayerViewModel = viewModel()) {
     LaunchedEffect(granted, vm.musicFolders) {
         vm.load(granted)
     }
-    LaunchedEffect(granted) {
+    LaunchedEffect(granted, ready) {
+        if (!ready) return@LaunchedEffect
         if (granted) {
             // Android 13+: notificação (controles) e imagens (capas na pasta)
             if (Build.VERSION.SDK_INT >= 33) {
@@ -146,6 +194,11 @@ fun App(vm: PlayerViewModel = viewModel()) {
 
     val folderPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
         if (uri != null && !vm.addMusicFolder(uri)) {
+            Toast.makeText(ctx, ui(R.string.nb_nao_foi_possivel_salvar_o_acesso_a_pasta), Toast.LENGTH_SHORT).show()
+        }
+    }
+    val lyricsFolderPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+        if (uri != null && !vm.setLyricsFolder(uri)) {
             Toast.makeText(ctx, ui(R.string.nb_nao_foi_possivel_salvar_o_acesso_a_pasta), Toast.LENGTH_SHORT).show()
         }
     }
@@ -210,6 +263,7 @@ fun App(vm: PlayerViewModel = viewModel()) {
 
     var tabIndex by rememberSaveable { mutableIntStateOf(0) }
     var searching by rememberSaveable { mutableStateOf(false) }
+    val searchKeyboard = searching && WindowInsets.ime.getBottom(LocalDensity.current) > 0
     var detail by remember { mutableStateOf<Detail?>(null) }
     var showPlayer by rememberSaveable { mutableStateOf(false) }
     var showQueue by rememberSaveable { mutableStateOf(false) }
@@ -236,11 +290,13 @@ fun App(vm: PlayerViewModel = viewModel()) {
                 importingWallpaper = importingWallpaper,
                 onPickWallpaper = { wallpaperPicker.launch("image/*") },
                 onPickFolder = { folderPicker.launch(null) },
+                onPickLyricsFolder = { lyricsFolderPicker.launch(null) },
                 onRequestAudio = { launcher.launch(permission) },
                 audioGranted = granted,
                 backupBusy = backupBusy,
                 onExportBackup = { exportBackup.launch("nickbar-backup.json") },
                 onImportBackup = { importBackup.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) },
+                onCheckUpdate = onCheckUpdate,
                 onClose = { showSettings = false },
             )
         } else libraryState.SaveableStateProvider("library") {
@@ -248,27 +304,29 @@ fun App(vm: PlayerViewModel = viewModel()) {
                 Scaffold(
                     containerColor = Bg,
                     bottomBar = {
-                        Column(Modifier.background(Bg)) {
-                            MiniPlayer(vm) { showPlayer = true }
-                            NavigationBar(containerColor = Panel) {
-                                NavTab.entries.forEachIndexed { i, t ->
-                                    NavigationBarItem(
-                                        selected = i == tabIndex,
-                                        onClick = { tabIndex = i; detail = null },
-                                        icon = { PlayerIcon(t.icon, if (i == tabIndex) Accent else TextDim, Modifier.size(24.dp)) },
-                                        label = { Text(localizedLabel(t.label), fontSize = 11.sp, maxLines = 1) },
-                                        colors = NavigationBarItemDefaults.colors(
-                                            selectedTextColor = Accent,
-                                            unselectedTextColor = TextDim,
-                                            indicatorColor = PanelHi,
-                                        ),
-                                    )
+                        if (!searchKeyboard) {
+                            Column(Modifier.background(Bg)) {
+                                MiniPlayer(vm) { showPlayer = true }
+                                NavigationBar(containerColor = Panel) {
+                                    NavTab.entries.forEachIndexed { i, t ->
+                                        NavigationBarItem(
+                                            selected = i == tabIndex,
+                                            onClick = { tabIndex = i; detail = null },
+                                            icon = { PlayerIcon(t.icon, if (i == tabIndex) Accent else TextDim, Modifier.size(24.dp)) },
+                                            label = { Text(localizedLabel(t.label), fontSize = 11.sp, maxLines = 1) },
+                                            colors = NavigationBarItemDefaults.colors(
+                                                selectedTextColor = Accent,
+                                                unselectedTextColor = TextDim,
+                                                indicatorColor = PanelHi,
+                                            ),
+                                        )
+                                    }
                                 }
                             }
                         }
                     },
                 ) { padding ->
-                    Box(Modifier.fillMaxSize().padding(padding).imePadding()) {
+                    Box(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).imePadding()) {
                         val wallpaper = NickThemeStore.wallpaper.value
                         val showWallpaper = detail == null && !showPlayer && !showQueue &&
                             NickThemeStore.selected.value == NickTheme.WALLPAPER
@@ -325,6 +383,7 @@ fun App(vm: PlayerViewModel = viewModel()) {
                                             NavTab.SONGS ->
                                                 Column(Modifier.fillMaxSize()) {
                                                     SortFilter(vm)
+                                                    LibraryShortcuts(vm)
                                                     if (vm.visible.isEmpty()) {
                                                         Hint("Nada encontrado pra \"${vm.query}\".")
                                                     } else {
@@ -344,9 +403,14 @@ fun App(vm: PlayerViewModel = viewModel()) {
                                             NavTab.GENRES -> GroupList(filterGroups(vm.genres, vm.query)) {
                                                 detail = Detail(it.title, it.subtitle, it.tracks)
                                             }
-                                            NavTab.PLAYLISTS -> PlaylistsScreen(vm) { p ->
-                                                detail = Detail(p.name, "", emptyList(), p.id)
-                                            }
+                                            NavTab.PLAYLISTS -> PlaylistsScreen(
+                                                vm = vm,
+                                                onOpenMostPlayed = {
+                                                    detail = Detail(ui(R.string.nb_most_played), "", emptyList(),
+                                                        mostPlayed = true)
+                                                },
+                                                onOpen = { p -> detail = Detail(p.name, "", emptyList(), p.id) },
+                                            )
                                         }
                                     }
                                 }
@@ -363,7 +427,7 @@ fun App(vm: PlayerViewModel = viewModel()) {
                         onAddToPlaylist = { addTarget = it },
                     )
                 }
-                AnimatedVisibility(showQueue, enter = overlayEnter, exit = overlayExit) {
+                if (showQueue) {
                     QueueScreen(vm) { showQueue = false }
                 }
             }
@@ -425,7 +489,7 @@ private fun SortFilter(vm: PlayerViewModel) {
             FilterChip(
                 shape = RoundedCornerShape(50),
                 selected = vm.sort == mode,
-                onClick = { vm.sort = mode },
+                onClick = { vm.chooseSort(mode) },
                 label = {
                     Text(when (mode) {
                         SortMode.ARTIST -> ui(R.string.nb_artista)
@@ -454,8 +518,9 @@ internal fun SettingsButton(
 ) {
     FilledTonalButton(
         onClick = onClick,
-        modifier = modifier,
+        modifier = modifier.heightIn(min = 52.dp),
         enabled = enabled,
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
         colors = ButtonDefaults.filledTonalButtonColors(containerColor = PanelHi, contentColor = TextMain),
     ) { content() }
 }

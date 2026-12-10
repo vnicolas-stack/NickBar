@@ -137,7 +137,7 @@ internal object OnlineLyrics {
             connection.connectTimeout = 5000
             connection.readTimeout = 7000
             connection.setRequestProperty("Accept", "application/json")
-            connection.setRequestProperty("User-Agent", "NickBar/0.1.1 (https://github.com/vnicolas-stack/NickBar)")
+            connection.setRequestProperty("User-Agent", "NickBar/${BuildConfig.VERSION_NAME} (https://github.com/$NICKBAR_REPOSITORY)")
             return when (connection.responseCode) {
                 404 -> ""
                 200 -> {

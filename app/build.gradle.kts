@@ -10,6 +10,8 @@ plugins {
 val discordAar = file("libs/discord_partner_sdk.aar")
 val hasDiscord = discordAar.exists()
 
+val githubUpdates = providers.gradleProperty("nickbarGithubUpdates").orElse("true").get().toBooleanStrict()
+
 val useExternalLyrics = providers.gradleProperty("nickbarUseExternalLyrics").orElse("true").get().toBooleanStrict()
 val lyricsEndpoint = providers.gradleProperty("nickbarLyricsEndpoint").orElse("").get().trim()
 if (lyricsEndpoint.isNotEmpty()) {
@@ -24,12 +26,18 @@ android {
     namespace = "com.example.nickbar"
     compileSdk = 35
 
+    if (githubUpdates) {
+        sourceSets["debug"].manifest.srcFile("src/githubUpdate/AndroidManifest.xml")
+        sourceSets["release"].manifest.srcFile("src/githubUpdate/AndroidManifest.xml")
+    }
+
     defaultConfig {
         applicationId = "com.example.nickbar"
         minSdk = 30
         targetSdk = 35
-        versionCode = 2
-        versionName = "0.1.1"
+        versionCode = 10600
+        versionName = "0.1.6"
+        buildConfigField("boolean", "GITHUB_UPDATES", githubUpdates.toString())
         buildConfigField("boolean", "USE_EXTERNAL_LYRICS", useExternalLyrics.toString())
         buildConfigField("String", "LYRICS_ENDPOINT", "\"$lyricsEndpoint\"")
 
@@ -45,7 +53,6 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            signingConfig = signingConfigs.getByName("debug")   // assina com a chave de debug pra instalar fácil
         }
     }
     compileOptions {
