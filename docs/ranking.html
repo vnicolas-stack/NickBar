@@ -239,7 +239,7 @@ async function findCover(track, signal) {
     let image = catalogImage(result.strAlbumThumb);
     let albumTitle = typeof result.strAlbum === 'string' ? result.strAlbum : track.title;
     if (!image) {
-      const albums = await catalogRequest('album.php', { i: albumId }, signal);
+      const albums = await catalogRequest('album.php', { m: albumId }, signal);
       const album = (Array.isArray(albums?.album) ? albums.album : [])
         .find(item => String(item?.idAlbum) === albumId);
       image = catalogImage(album?.strAlbumThumb);
