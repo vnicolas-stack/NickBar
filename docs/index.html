@@ -105,6 +105,7 @@
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { animation: none !important; transition: none !important; }
     }
+    .footer-links{display:flex;flex-wrap:wrap;gap:.55rem 1.15rem}.footer-links a{color:#edceff;text-underline-offset:.2em;text-decoration:underline}.footer-links a:hover{color:white}
   </style>
 </head>
 <body>
@@ -116,6 +117,7 @@
         <p class="intro">Ouça sua biblioteca de músicas offline no Android. Organize playlists, acompanhe letras sincronizadas e descubra quais faixas você mais escuta.</p>
         <div class="links">
           <a class="button primary" href="https://github.com/vnicolas-stack/NickBar/releases/latest">Baixar APK</a>
+          <a class="button" href="./ranking.html">Ver ranking</a>
           <a class="button" href="https://github.com/vnicolas-stack/NickBar">Ver no GitHub</a>
         </div>
         <p class="requirement">Android 11 ou superior.</p>
@@ -156,7 +158,11 @@
     </section>
 
     <footer>
-      <a href="https://github.com/vnicolas-stack/NickBar/issues">Relatar um problema</a>
+      <nav class="footer-links" aria-label="Informações do projeto">
+        <a href="https://github.com/vnicolas-stack/NickBar/issues">Suporte</a>
+        <a href="https://vnicolas-stack.github.io/NickBar/termos.html">Termos de uso</a>
+        <a href="https://vnicolas-stack.github.io/NickBar/privacidade.html">Privacidade</a>
+      </nav>
       <button class="motion-toggle" type="button" hidden>Pausar animações</button>
     </footer>
   </main>
