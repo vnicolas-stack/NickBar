@@ -109,9 +109,9 @@ footer{max-width:920px;margin:1rem auto 3rem;font-size:.84rem;color:var(--muted)
 }
 html:has(.track-dialog[open]){overflow:hidden}
 @keyframes card-backdrop{from{opacity:0}to{opacity:1}}
-.dialog-content{position:relative;padding:1.3rem clamp(1.35rem,5vw,3rem) 1.8rem}
+.dialog-content{padding:.7rem clamp(1.35rem,5vw,3rem) 1.8rem}
+.dialog-actions{display:flex;justify-content:flex-end;margin:0 0 .65rem}
 .dialog-close {
-  position:absolute; z-index:3; top:1.75rem; right:calc(clamp(1.35rem,5vw,3rem) + .45rem);
   display:grid; place-items:center; width:44px; height:44px; padding:0; border-radius:50%;
   color:#fff; background:#10091ce8; border:1px solid #fff5; cursor:pointer; font-size:1.4rem;
 }
@@ -242,7 +242,7 @@ html:has(.track-dialog[open]){overflow:hidden}
 </div>
 <dialog class="track-dialog" id="track-dialog" aria-labelledby="card-title">
   <div class="dialog-content">
-    <form method="dialog">
+    <form class="dialog-actions" method="dialog">
       <button class="dialog-close" type="submit" aria-label="Fechar carta" autofocus>×</button>
     </form>
     <div class="card-frame">
