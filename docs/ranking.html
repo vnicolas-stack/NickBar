@@ -89,6 +89,114 @@ footer{max-width:920px;margin:1rem auto 3rem;font-size:.84rem;color:var(--muted)
 .participate a{display:inline-flex;align-items:center;min-height:44px;border:1px solid #dca7ff6b;border-radius:.85rem;padding:.6rem .95rem;color:#f3d9ff;font-weight:700}
 .participate a:hover{background:#f1c2ff16}
 .ranking-status{max-width:920px;margin:2rem auto;text-align:center;color:var(--muted);padding:1.1rem;border:1px solid var(--line);border-radius:14px}
+.card-trigger {
+  position:absolute; inset:0; z-index:2; width:100%; border:0; border-radius:22px 22px 16px 16px;
+  background:transparent; color:var(--ink); cursor:pointer;
+}
+.card-trigger::after {
+  content:""; position:absolute; top:.65rem; right:.65rem; width:13px; height:13px;
+  border-top:2px solid currentColor; border-right:2px solid currentColor;
+  border-top-right-radius:4px; opacity:.72; filter:drop-shadow(0 0 3px #000);
+}
+.card-trigger:hover::after,.card-trigger:focus-visible::after{opacity:1}
+.track-dialog {
+  width:min(100%,28rem); max-width:100%; max-height:calc(100dvh - 1rem);
+  padding:0; margin:auto; border:0; background:none; color:var(--ink);
+}
+.track-dialog::backdrop {
+  background:#090611d9; backdrop-filter:blur(7px);
+  animation:card-backdrop .28s ease-out both;
+}
+html:has(.track-dialog[open]){overflow:hidden}
+@keyframes card-backdrop{from{opacity:0}to{opacity:1}}
+.dialog-content{position:relative;padding:1.3rem clamp(1.35rem,5vw,3rem) 1.8rem}
+.dialog-close {
+  position:absolute; z-index:3; top:1.75rem; right:calc(clamp(1.35rem,5vw,3rem) + .45rem);
+  display:grid; place-items:center; width:44px; height:44px; padding:0; border-radius:50%;
+  color:#fff; background:#10091ce8; border:1px solid #fff5; cursor:pointer; font-size:1.4rem;
+}
+.dialog-close:hover{background:#38294c}
+.card-frame{perspective:900px}
+.track-card {
+  --metal:#ffdf96; --dark:#241331; --rim:#e1a263; --light:#ffeab7;
+  --rx:0deg; --ry:0deg; --light-x:50%; --light-y:25%;
+  position:relative; isolation:isolate; overflow:hidden; display:grid; gap:.9rem;
+  border:1px solid var(--rim); border-radius:25px; padding:clamp(.9rem,4vw,1.4rem);
+  background:radial-gradient(ellipse at 50% 5%,#6d3c43,transparent 68%),var(--dark);
+  box-shadow:0 0 30px color-mix(in srgb,var(--rim) 36%,transparent), inset 0 0 24px #0005;
+  transform:rotateX(var(--rx)) rotateY(var(--ry));
+  transition:transform .28s ease-out;
+}
+.track-dialog[open] .card-frame{animation:card-reveal .48s cubic-bezier(.2,.76,.28,1) both}
+@keyframes card-reveal {
+  from{opacity:0;transform:translateY(16px) scale(.95)}
+  to{opacity:1;transform:translateY(0) scale(1)}
+}
+.track-card[data-rank="2"] {
+  --metal:#d9efff; --rim:#97b9d7; --dark:#101b30; --light:#f2f8ff;
+  background:linear-gradient(150deg,#33465f,var(--dark) 62%);
+}
+.track-card[data-rank="3"] {
+  --metal:#ffca9e; --rim:#c88762; --dark:#29151f; --light:#ffe7d2;
+  background:radial-gradient(ellipse at 20% 0%,#743e2b,transparent 70%),var(--dark);
+}
+.card-foil,.track-card::after {
+  position:absolute; inset:0; content:""; pointer-events:none;
+  border-radius:inherit;
+}
+.card-foil{z-index:-1;opacity:.54}
+[data-rank="1"] .card-foil {
+  background:repeating-linear-gradient(122deg,#fff2 0 1px,transparent 1px 5px),
+    radial-gradient(ellipse at var(--light-x) var(--light-y),#fff9,transparent 38%),
+    linear-gradient(124deg,#fca0db,#80d9ff,#c9ffbb,#ffcf8d,#af8bff,#fca0db) 0 50%/240% 100%;
+  animation:foil-shift 6s ease-in-out infinite alternate;
+}
+[data-rank="2"] .card-foil {
+  background:linear-gradient(140deg,transparent 22%,#d7f5ff66 23%,transparent 48%),
+    repeating-linear-gradient(145deg,transparent 0 28px,#d8f1ff32 29px 30px,transparent 31px 42px);
+}
+[data-rank="3"] .card-foil {
+  background:repeating-radial-gradient(ellipse at 12% 5%,transparent 0 10px,#ffab7770 11px 12px,transparent 13px 19px);
+}
+.track-card::after {
+  z-index:1; inset:5px; border:1px solid color-mix(in srgb,var(--metal) 52%,transparent);
+  box-shadow:inset 0 0 15px #fff2;
+}
+[data-rank="1"].track-card::after {
+  background:linear-gradient(116deg,transparent 44%,#fff3 50%,transparent 57%) 100% 0/260% 100%;
+  animation:card-glint 5.7s ease-in-out infinite;
+}
+@keyframes foil-shift{to{background-position:0 0,0 0,100% 50%}}
+@keyframes card-glint{0%,58%{background-position:100% 0}85%,100%{background-position:0 0}}
+.card-position {
+  justify-self:start; margin:0; padding:.34rem .7rem; border-radius:999px;
+  background:#100a1bd9; border:1px solid var(--rim); color:var(--light);
+  font-size:.76rem; font-weight:800; letter-spacing:.06em;
+}
+.card-artwork{position:relative}
+.card-artwork .art {
+  width:min(100%,34dvh,15rem); border:1px solid var(--rim); border-radius:15px;
+  box-shadow:0 7px 22px #080512ae;
+}
+.card-sparkles {
+  display:none; position:absolute; inset:0; pointer-events:none;
+  background:radial-gradient(circle at 5% 27%,#fff 0 1px,#ffe7b9a0 2px,transparent 8px),
+    radial-gradient(circle at 95% 16%,#fff 0 1px,#ddacffc0 2px,transparent 9px),
+    radial-gradient(circle at 92% 83%,#fff 0 1px,#a8eaffb0 2px,transparent 8px),
+    radial-gradient(circle at 8% 68%,#fff 0 1px,#fbe9a9a0 2px,transparent 6px);
+  animation:card-sparkle 3s ease-in-out infinite alternate;
+}
+[data-rank="1"] .card-sparkles{display:block}
+@keyframes card-sparkle{from{opacity:.25}to{opacity:.95}}
+.card-details {
+  min-width:0; text-align:center; padding:.8rem .6rem; border-radius:15px;
+  border:1px solid #fff3; background:#100b1de8; overflow-wrap:anywhere;
+}
+.card-details h2{margin:0;font-size:clamp(1.15rem,5vw,1.55rem);line-height:1.15}
+.card-artist{color:var(--muted);margin:.32rem 0 0}
+.card-plays{margin:.55rem 0 0;color:var(--light);font-size:.85rem;font-variant-numeric:tabular-nums}
+@media(max-width:560px){.card-trigger::after{top:.45rem;right:.45rem;width:10px;height:10px}}
+@media(prefers-reduced-motion:reduce){.track-card{transform:none;transition:none}}
 </style>
 </head>
 <body>
@@ -132,6 +240,25 @@ footer{max-width:920px;margin:1rem auto 3rem;font-size:.84rem;color:var(--muted)
       </nav>
 </footer>
 </div>
+<dialog class="track-dialog" id="track-dialog" aria-labelledby="card-title">
+  <div class="dialog-content">
+    <form method="dialog">
+      <button class="dialog-close" type="submit" aria-label="Fechar carta" autofocus>×</button>
+    </form>
+    <div class="card-frame">
+      <article class="track-card">
+        <div class="card-foil" aria-hidden="true"></div>
+        <p class="card-position"></p>
+        <div class="card-artwork" aria-hidden="true"></div>
+        <div class="card-details">
+          <h2 id="card-title"></h2>
+          <p class="card-artist"></p>
+          <p class="card-plays"></p>
+        </div>
+      </article>
+    </div>
+  </div>
+</dialog>
 <script>
 const apiOrigin = document.querySelector('meta[name="ranking-api"]').content.trim();
 const format = new Intl.NumberFormat('pt-BR');
@@ -141,6 +268,11 @@ const podium = document.querySelector('.podium');
 const credits = document.querySelector('.art-credits');
 const table = document.querySelector('tbody');
 const status = document.querySelector('#result');
+const dialog = document.querySelector('#track-dialog');
+const cardFrame = dialog.querySelector('.card-frame');
+const card = dialog.querySelector('.track-card');
+const cardArtwork = card.querySelector('.card-artwork');
+const supportsTilt = matchMedia('(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)');
 const palettes = [
   ['#7a286f','#f09ad1'],
   ['#3d2a86','#9977ff'],
@@ -164,14 +296,59 @@ function render(tracks) {
       <div class="track"><span class="art" aria-hidden="true" data-art="${rank}" style="--a:${base};--b:${accent}"></span>
       <h2>${escapeHtml(track.title)}</h2><p>${escapeHtml(track.artist)}</p></div>
       <div class="step"><span class="rank">${rank}º</span><b>${format.format(track.plays)}</b><small>${track.plays === 1 ? "reprodução" : "reproduções"}</small></div>
+      <button type="button" class="card-trigger" aria-haspopup="dialog" aria-controls="track-dialog"
+        aria-label="Ver carta do ${rank}º lugar: ${escapeHtml(track.title)}"></button>
     </li>`;
   }).join('');
+  podium.querySelectorAll('.card-trigger').forEach((button, index) => {
+    button.addEventListener('click', () => openTrackCard(tracks[index], index + 1));
+  });
   table.innerHTML = tracks.slice(3).map((track, index) =>
     `<tr style="--row-delay:${Math.min(index,8) * 35}ms"><th scope="row">${index+4}º</th><td class="name"><strong>${escapeHtml(track.title)}</strong><span>${escapeHtml(track.artist)}</span></td><td>${format.format(track.plays)}</td></tr>`
   ).join('');
   stage.hidden = tracks.length === 0;
   list.hidden = tracks.length < 4;
 }
+
+function syncCardArtwork(art) {
+  const sparkles = document.createElement('span');
+  sparkles.className = 'card-sparkles';
+  cardArtwork.replaceChildren(art.cloneNode(true), sparkles);
+}
+
+function openTrackCard(track, rank) {
+  card.dataset.rank = String(rank);
+  card.querySelector('.card-position').textContent = `${rank}º lugar`;
+  card.querySelector('#card-title').textContent = track.title;
+  card.querySelector('.card-artist').textContent = track.artist;
+  const unit = track.plays === 1 ? 'reprodução' : 'reproduções';
+  card.querySelector('.card-plays').textContent = `${format.format(track.plays)} ${unit}`;
+  syncCardArtwork(podium.querySelector(`[data-art="${rank}"]`));
+  dialog.showModal();
+}
+
+function resetCardTilt() {
+  for (const property of ['--rx', '--ry', '--light-x', '--light-y']) {
+    card.style.removeProperty(property);
+  }
+}
+
+cardFrame.addEventListener('pointermove', event => {
+  if (!supportsTilt.matches || event.pointerType === 'touch') return;
+  const bounds = cardFrame.getBoundingClientRect();
+  const x = (event.clientX - bounds.left) / bounds.width;
+  const y = (event.clientY - bounds.top) / bounds.height;
+  card.style.setProperty('--rx', `${(0.5 - y) * 16}deg`);
+  card.style.setProperty('--ry', `${(x - 0.5) * 18}deg`);
+  card.style.setProperty('--light-x', `${x * 100}%`);
+  card.style.setProperty('--light-y', `${y * 100}%`);
+});
+cardFrame.addEventListener('pointerleave', resetCardTilt);
+dialog.addEventListener('close', resetCardTilt);
+dialog.addEventListener('click', event => {
+  if (event.target === dialog) dialog.close();
+});
+supportsTilt.addEventListener('change', resetCardTilt);
 
 // Chave pública de demonstração documentada pelo TheAudioDB.
 const coverCatalog = 'https://www.theaudiodb.com/api/v1/json/123/';
@@ -244,6 +421,7 @@ function showCover(cover, art) {
     if (!art.isConnected) return;
     art.replaceChildren(image);
     art.classList.add('has-cover');
+    if (dialog.open && card.dataset.rank === art.dataset.art) syncCardArtwork(art);
 
     const credit = document.createElement('li');
     const source = document.createElement('a');
