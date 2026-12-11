@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="ranking-api" content="https://nickbar-ranking.nickbar-nicolas.workers.dev">
 <meta name="theme-color" content="#0e0915">
 <title>Mais escutadas · NickBar</title>
 <style>
@@ -78,13 +79,14 @@ footer{max-width:920px;margin:1rem auto 3rem;font-size:.84rem;color:var(--muted)
 .list tbody tr{animation:row-in .45s ease-out both;animation-delay:var(--row-delay)}
 @keyframes row-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
 @media(prefers-reduced-motion:reduce){.track,.step{transition:none}}
+.ranking-status{max-width:920px;margin:2rem auto;text-align:center;color:var(--muted);padding:1.1rem;border:1px solid var(--line);border-radius:14px}
 </style>
 </head>
 <body>
 <div class="shell">
 <header class="top">
   <a class="brand" href="https://vnicolas-stack.github.io/NickBar/"><span class="mark" aria-hidden="true">N</span>NickBar</a>
-  <span class="status">Dados fictícios</span>
+  <span class="status">Ranking global</span>
 </header>
 <main>
   <div class="hero">
@@ -96,21 +98,21 @@ footer{max-width:920px;margin:1rem auto 3rem;font-size:.84rem;color:var(--muted)
       <button type="button" data-period="30" aria-pressed="true">30 dias</button>
     </div>
   </div>
-  <section class="stage" aria-label="Pódio">
+  <p class="ranking-status" role="status" id="result">Carregando ranking…</p>
+  <section class="stage" hidden aria-label="Pódio">
     <div class="particles" aria-hidden="true"></div>
     <ol class="podium" aria-label="Três primeiros lugares"></ol>
   </section>
-  <section class="list" aria-labelledby="list-title">
+  <section class="list" hidden aria-labelledby="list-title">
     <h2 id="list-title">Do 4º lugar em diante</h2>
     <table>
       <thead><tr><th scope="col">Posição</th><th scope="col">Faixa</th><th scope="col">Reproduções</th></tr></thead>
       <tbody></tbody>
     </table>
   </section>
-  <p class="sr" role="status" id="result"></p>
 </main>
 <footer class="foot">
-  <span>Prévia visual com faixas e contagens de exemplo.</span>
+  <span>NickBar · Mais escutadas</span>
   <nav class="footer-links" aria-label="Informações do projeto">
         <a href="https://github.com/vnicolas-stack/NickBar/issues">Suporte</a>
         <a href="https://vnicolas-stack.github.io/NickBar/termos.html">Termos de uso</a>
@@ -119,38 +121,81 @@ footer{max-width:920px;margin:1rem auto 3rem;font-size:.84rem;color:var(--muted)
 </footer>
 </div>
 <script>
-const tracks = [
-  {title:'Depois da meia-noite',artist:'Violeta FM',counts:{'24h':524,7:2840,30:12846},colors:['#7a286f','#f09ad1'],art:1},
-  {title:'Órbita lenta',artist:'Clube Lunar',counts:{'24h':701,7:3291,30:9512},colors:['#3d2a86','#9977ff'],art:2},
-  {title:'Maré de neon',artist:'Luz Polar',counts:{'24h':815,7:2414,30:7608},colors:['#7d254f','#ff86b7'],art:3},
-  {title:'Sinal distante',artist:'Céu de Vidro',counts:{'24h':237,7:1740,30:5913}},
-  {title:'Cidade submersa',artist:'Luz Polar',counts:{'24h':311,7:1912,30:5224}},
-  {title:'Janela aberta',artist:'Rádio Vaga',counts:{'24h':160,7:1167,30:4133}},
-  {title:'Fora de fase',artist:'Clube Lunar',counts:{'24h':82,7:896,30:3420}},
-  {title:'Plano de fundo',artist:'Céu de Vidro',counts:{'24h':53,7:644,30:2915}}
-];
+const apiOrigin = document.querySelector('meta[name="ranking-api"]').content.trim();
 const format = new Intl.NumberFormat('pt-BR');
+const stage = document.querySelector('.stage');
+const list = document.querySelector('.list');
 const podium = document.querySelector('.podium');
 const table = document.querySelector('tbody');
+const status = document.querySelector('#result');
 const periodButtons = document.querySelectorAll('[data-period]');
+const palettes = [
+  ['#7a286f','#f09ad1'],
+  ['#3d2a86','#9977ff'],
+  ['#7d254f','#ff86b7'],
+];
+let activeRequest;
 
-function render(period) {
-  const ranked = [...tracks].sort((a,b) => b.counts[period] - a.counts[period]);
-  podium.innerHTML = [0,1,2].map(position => {
-    const track = ranked[position];
+function escapeHtml(text) {
+  return text.replace(/[&<>"']/g, character => ({
+    '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;',
+  })[character]);
+}
+
+function render(tracks) {
+  podium.innerHTML = tracks.slice(0,3).map((track, position) => {
     const rank = position + 1;
+    const [base, accent] = palettes[position];
     return `<li value="${rank}" class="place" data-rank="${rank}" style="--height:${[133,108,86][position]}px;--delay:${position * 90}ms">
       ${rank === 1 ? '<div class="crown" aria-hidden="true"></div>' : ''}
-      <div class="track"><span class="art" aria-hidden="true" data-art="${track.art}" style="--a:${track.colors[0]};--b:${track.colors[1]}"></span>
-      <h2>${track.title}</h2><p>${track.artist}</p></div>
-      <div class="step"><span class="rank">${rank}º</span><b>${format.format(track.counts[period])}</b><small>reproduções</small></div>
+      <div class="track"><span class="art" aria-hidden="true" data-art="${rank}" style="--a:${base};--b:${accent}"></span>
+      <h2>${escapeHtml(track.title)}</h2><p>${escapeHtml(track.artist)}</p></div>
+      <div class="step"><span class="rank">${rank}º</span><b>${format.format(track.plays)}</b><small>reproduções</small></div>
     </li>`;
   }).join('');
-  table.innerHTML = ranked.slice(3).map((track,index) =>
-    `<tr style="--row-delay:${index * 35}ms"><th scope="row">${index+4}º</th><td class="name"><strong>${track.title}</strong><span>${track.artist}</span></td><td>${format.format(track.counts[period])}</td></tr>`
+  table.innerHTML = tracks.slice(3).map((track, index) =>
+    `<tr style="--row-delay:${Math.min(index,8) * 35}ms"><th scope="row">${index+4}º</th><td class="name"><strong>${escapeHtml(track.title)}</strong><span>${escapeHtml(track.artist)}</span></td><td>${format.format(track.plays)}</td></tr>`
   ).join('');
+  stage.hidden = tracks.length === 0;
+  list.hidden = tracks.length < 4;
+}
+
+async function load(period) {
+  activeRequest?.abort();
+  const controller = new AbortController();
+  activeRequest = controller;
   periodButtons.forEach(button => button.setAttribute('aria-pressed', button.dataset.period === period));
-  document.querySelector('#result').textContent = `Ranking ${period === '24h' ? 'das últimas 24 horas' : `dos últimos ${period} dias`}. Primeiro lugar: ${ranked[0].title}.`;
+  render([]);
+  status.classList.remove('sr');
+  if (!apiOrigin) {
+    status.textContent = 'O endereço da API do ranking ainda precisa ser configurado.';
+    return;
+  }
+  status.textContent = 'Carregando ranking…';
+
+  try {
+    const url = new URL('/api/ranking', apiOrigin);
+    url.searchParams.set('period', period);
+    const response = await fetch(url, { signal: controller.signal });
+    if (!response.ok) throw new Error('Ranking indisponível');
+    const data = await response.json();
+    if (controller.signal.aborted) return;
+    const tracks = data.tracks.filter(track =>
+      typeof track.title === 'string' && typeof track.artist === 'string' &&
+      Number.isSafeInteger(track.plays) && track.plays > 0
+    );
+    render(tracks);
+    if (tracks.length === 0) {
+      status.textContent = 'Ainda não há reproduções registradas neste período.';
+      return;
+    }
+    status.classList.add('sr');
+    status.textContent = `Primeiro lugar: ${tracks[0].title}.`;
+  } catch {
+    if (!controller.signal.aborted) {
+      status.textContent = 'Não foi possível carregar o ranking. Selecione um período para tentar de novo.';
+    }
+  }
 }
 
 for (let i=0;i<22;i++) {
@@ -158,8 +203,8 @@ for (let i=0;i<22;i++) {
   particle.style.cssText = `--x:${i*17%98}%;--size:${2+i%4}px;--duration:${7+i%6}s;--delay:-${i*3%13}s;--drift:${i*19%74-37}px`;
   document.querySelector('.particles').append(particle);
 }
-periodButtons.forEach(button => button.addEventListener('click', () => render(button.dataset.period)));
-render('30');
+periodButtons.forEach(button => button.addEventListener('click', () => load(button.dataset.period)));
+load('30');
 </script>
 </body>
 </html>
