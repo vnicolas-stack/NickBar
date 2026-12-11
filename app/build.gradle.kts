@@ -55,8 +55,8 @@ android {
         applicationId = "com.example.nickbar"
         minSdk = 30
         targetSdk = 35
-        versionCode = 10600
-        versionName = "0.1.6"
+        versionCode = 10700
+        versionName = "0.1.7"
         buildConfigField("boolean", "GITHUB_UPDATES", githubUpdates.toString())
         buildConfigField("String", "RANKING_URL", "\"$rankingUrl\"")
         buildConfigField("String", "RANKING_AUTH_URL", "\"$rankingAuthUrl\"")
