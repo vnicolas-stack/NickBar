@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#130e1c">
+  <title>Política de privacidade · NickBar</title>
+  <style>
+  :root { color-scheme: dark; font-family: system-ui, sans-serif; color: #f9f0ff; background: #130e1c; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: radial-gradient(ellipse at 85% 0%, #3c2056 0, transparent 38rem); }
+  main { width: min(48rem, calc(100% - 2rem)); margin-inline: auto; padding-block: clamp(2rem, 8vw, 4rem); }
+  a { color: #e9c9ff; text-underline-offset: .17em; }
+  a:focus-visible { outline: 2px solid #e9c9ff; outline-offset: 4px; }
+  header { margin-bottom: 1.75rem; }
+  h1 { font-size: clamp(2.1rem, 7vw, 3.5rem); line-height: 1.08; letter-spacing: -.045em; margin: .6rem 0; }
+  h2 { font-size: 1.2rem; margin: 0 0 .5rem; }
+  p { line-height: 1.7; color: #ded0e8; margin: 0; overflow-wrap: anywhere; }
+  article { background: #1d1327; border: 1px solid #ffffff26; border-radius: 1.25rem; padding: clamp(1.15rem, 5vw, 2.25rem); }
+  section + section { border-top: 1px solid #ffffff26; padding-top: 1.2rem; margin-top: 1.2rem; }
+  footer { margin-top: 1.5rem; display: flex; flex-wrap: wrap; gap: .75rem 1.25rem; }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <a href="./">← Início do NickBar</a>
+      <h1>Política de privacidade</h1>
+      <p>Atualizado em <time datetime="2026-12-10">10 de dezembro de 2026</time></p>
+    </header>
+    <article>
+      <section><h2>Dados no dispositivo</h2><p>O NickBar acessa as pastas e os arquivos de áudio que você seleciona. A biblioteca, as playlists, as contagens de reprodução, as preferências e as edições locais de letras são armazenadas no aparelho.</p></section>
+      <section><h2>Busca de letras</h2><p>Ao abrir a tela de letras, o app pode consultar o catálogo do NickBar, o LRCLIB ou o Lyrics.ovh, conforme a configuração da versão instalada. A consulta pode incluir título, artista, álbum e duração da faixa. O Lyrics.ovh recebe artista e título. As letras encontradas podem ser guardadas no cache local para uso offline. Ao tocar em <strong>Pesquisar no Google</strong>, o navegador abre uma busca com os termos mostrados no app.</p></section>
+      <section><h2>Discord Rich Presence</h2><p>Nas versões com integração ao Discord, o app pode compartilhar o título, o artista, o álbum, os tempos de reprodução e detalhes técnicos da faixa, como formato, taxa de amostragem e bitrate, para exibir a atividade no Discord. A visibilidade da atividade depende das configurações da sua conta no Discord.</p></section>
+      <section><h2>Consulta de atualizações</h2><p>Nas versões com esse recurso, o app consulta a API do GitHub ao abrir e quando você pede uma verificação. O download do APK é iniciado quando você escolhe atualizar.</p></section>
+      <section><h2>Backups e remoção de dados</h2><p>O backup exportado é salvo onde você escolher. O Android pode incluir dados do app no backup do sistema, conforme suas configurações. Você pode limpar o armazenamento do NickBar nas configurações do Android para remover os dados locais do app. Para apagar cópias exportadas, exclua também os arquivos de backup no local em que os salvou.</p></section>
+      <section><h2>Contato e pedidos de exclusão</h2><p>Para dúvidas sobre privacidade ou pedidos de exclusão de dados sob responsabilidade do projeto, use o canal de contato indicado no <a href="https://github.com/vnicolas-stack/NickBar">repositório do NickBar</a>. Se usar <a href="https://github.com/vnicolas-stack/NickBar/issues">Issues no GitHub</a>, lembre que a conversa é pública. Descreva o pedido sem incluir informações pessoais.</p></section>
+    </article>
+    <footer>
+      <a href="termos.html">Termos de uso</a>
+      <a href="https://github.com/vnicolas-stack/NickBar">NickBar no GitHub</a>
+    </footer>
+  </main>
+</body>
+</html>
