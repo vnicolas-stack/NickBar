@@ -68,6 +68,7 @@ fun QueueScreen(vm: PlayerViewModel, onClose: () -> Unit) {
         BackHandler(enabled = adding) { adding = false }
         Column(
             Modifier.fillMaxWidth().height((height * if (height < 480) 0.79f else 0.66f).dp)
+                .themeBackdrop()
                 .padding(horizontal = 12.dp),
         ) {
             if (adding) QueuePicker(vm.tracks, onBack = { adding = false }) {

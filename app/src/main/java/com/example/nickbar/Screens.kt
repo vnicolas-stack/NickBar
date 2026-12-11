@@ -8,6 +8,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -55,6 +56,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.Role
@@ -96,13 +98,18 @@ fun Hint(text: String) {
 @UnstableApi
 @Composable
 fun Visualizer(vm: PlayerViewModel, modifier: Modifier = Modifier) {
-    Box(modifier.clip(RoundedCornerShape(20.dp)).background(Bg)) {
-        when (vm.visualizer) {
-            Viz.BARS -> SpectrumBars(vm.spectrum, Modifier.fillMaxSize())
-            Viz.SPECTROGRAM -> Spectrogram(
-                vm.spectrum, Modifier.fillMaxSize(), onClick = vm::toggleLogScale,
-            )
-        }
+    val shape = RoundedCornerShape(20.dp)
+    when (vm.visualizer) {
+        Viz.BARS -> SpectrumBars(
+            vm.spectrum,
+            modifier.background(
+                Brush.verticalGradient(listOf(PanelHi.copy(alpha = 0.30f), Color.Transparent)),
+                shape,
+            ),
+        )
+        Viz.SPECTROGRAM -> Spectrogram(
+            vm.spectrum, modifier.clip(shape).background(Bg), onClick = vm::toggleLogScale,
+        )
     }
 }
 
@@ -529,18 +536,20 @@ fun AddToPlaylistDialog(vm: PlayerViewModel, track: Track, onDismiss: () -> Unit
 fun MiniPlayer(vm: PlayerViewModel, onOpen: () -> Unit) {
     val t = vm.current ?: return
     val dur = t.durationMs.coerceAtLeast(1L)
+    val shape = RoundedCornerShape(20.dp)
     Column(
         Modifier.fillMaxWidth()
-            .padding(horizontal = 6.dp, vertical = 4.dp)
-            .clip(RoundedCornerShape(20.dp))
-            .background(Panel)
+            .padding(horizontal = 8.dp, vertical = 5.dp)
+            .clip(shape)
+            .background(Brush.verticalGradient(listOf(PanelHi.copy(alpha = 0.76f), Panel.copy(alpha = 0.72f))))
+            .border(1.dp, Accent.copy(alpha = 0.20f), shape)
             .clickable(onClick = onOpen),
     ) {
         LinearProgressIndicator(
             progress = { (vm.positionMs.toFloat() / dur).coerceIn(0f, 1f) },
-            modifier = Modifier.fillMaxWidth().height(2.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 13.dp).height(2.dp),
             color = Accent,
-            trackColor = PanelHi,
+            trackColor = Color.Transparent,
         )
         Row(
             Modifier.fillMaxWidth().padding(start = 12.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
@@ -634,6 +643,7 @@ fun NowPlayingScreen(
         Modifier
             .fillMaxSize()
             .background(Bg)
+            .themeBackdrop(visible = !showLyrics)
             .pointerInput(Unit) { detectTapGestures { } }   // não deixa toques passarem pra lista de trás
             .statusBarsPadding()
             .navigationBarsPadding()

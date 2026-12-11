@@ -22,6 +22,26 @@ if (lyricsEndpoint.isNotEmpty()) {
     }
 }
 
+fun rankingOrigin(property: String): String {
+    val value = providers.gradleProperty(property).orElse("").get().trim().trimEnd('/')
+    if (value.isNotEmpty()) {
+        val uri = URI(value)
+        require(uri.scheme == "https" && uri.host != null && uri.rawPath.isEmpty() &&
+            uri.userInfo == null && uri.rawQuery == null && uri.rawFragment == null &&
+            uri.port == -1 && uri.rawAuthority == uri.host) {
+            "$property deve conter apenas a origem HTTPS."
+        }
+    }
+    return value
+}
+
+val rankingUrl = rankingOrigin("nickbarRankingUrl")
+val rankingAuthUrl = rankingOrigin("nickbarRankingAuthUrl")
+val rankingAuthKey = providers.gradleProperty("nickbarRankingAuthKey").orElse("").get().trim()
+require(rankingAuthKey.isEmpty() || rankingAuthKey.matches(Regex("sb_publishable_[A-Za-z0-9_-]+"))) {
+    "nickbarRankingAuthKey deve ser uma chave sb_publishable_."
+}
+
 android {
     namespace = "com.example.nickbar"
     compileSdk = 35
@@ -38,6 +58,9 @@ android {
         versionCode = 10600
         versionName = "0.1.6"
         buildConfigField("boolean", "GITHUB_UPDATES", githubUpdates.toString())
+        buildConfigField("String", "RANKING_URL", "\"$rankingUrl\"")
+        buildConfigField("String", "RANKING_AUTH_URL", "\"$rankingAuthUrl\"")
+        buildConfigField("String", "RANKING_AUTH_KEY", "\"$rankingAuthKey\"")
         buildConfigField("boolean", "USE_EXTERNAL_LYRICS", useExternalLyrics.toString())
         buildConfigField("String", "LYRICS_ENDPOINT", "\"$lyricsEndpoint\"")
 

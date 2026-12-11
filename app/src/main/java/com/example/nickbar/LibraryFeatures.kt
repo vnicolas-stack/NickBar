@@ -1,17 +1,22 @@
 package com.example.nickbar
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
@@ -86,8 +91,15 @@ internal fun SmartPlaylistEditor(playlist: Playlist?, close: () -> Unit, save: (
 @Composable
 internal fun LibraryShortcuts(vm: PlayerViewModel) {
     var showDuplicates by rememberSaveable { mutableStateOf(false) }
-    TextButton(onClick = { showDuplicates = true }, modifier = Modifier.padding(horizontal = 12.dp)) {
-        Text(ui(R.string.nb_duplicates))
+    OutlinedButton(
+        onClick = { showDuplicates = true },
+        modifier = Modifier.padding(start = 12.dp, end = 12.dp, bottom = 5.dp),
+        shape = RoundedCornerShape(12.dp),
+        border = BorderStroke(1.dp, Accent.copy(alpha = 0.42f)),
+        colors = ButtonDefaults.outlinedButtonColors(contentColor = Accent),
+        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+    ) {
+        Text(ui(R.string.nb_duplicates), fontSize = 12.sp)
     }
     if (showDuplicates) DuplicatesDialog(vm) { showDuplicates = false }
 }

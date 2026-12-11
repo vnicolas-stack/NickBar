@@ -87,6 +87,9 @@ internal class PlaybackPreferences(context: Context, private val player: ExoPlay
     }
 
     private var listeningId: String? = null
+    private var rankingMark: Any? = null
+    private var rankingTitle = ""
+    private var rankingArtist = ""
     private var listeningSince: Long? = null
     private var listenedMs = 0L
     private var requiredMs = 30_000L
@@ -101,6 +104,7 @@ internal class PlaybackPreferences(context: Context, private val player: ExoPlay
         val previous = listeningId
         if (previous != null && !counted && listenedMs >= requiredMs) {
             PlayerHolder.listeningHistory.countPlayback(previous)
+            RankingAccount.submit(rankingMark, rankingTitle, rankingArtist)
             counted = true
         }
 
@@ -108,6 +112,10 @@ internal class PlaybackPreferences(context: Context, private val player: ExoPlay
         val id = item?.mediaId?.takeIf { it.toLongOrNull() != null }
         if (newTrack || finished || listeningId != id) {
             listeningId = id
+            rankingMark = RankingAccount.captureParticipation()
+            rankingTitle = item?.mediaMetadata?.title?.toString().orEmpty().trim()
+            rankingArtist = item?.mediaMetadata?.artist?.toString().orEmpty().trim()
+                .takeUnless { it == "Artista desconhecido" || it == "<unknown>" }.orEmpty()
             listenedMs = 0L
             counted = false
             requiredMs = 30_000L

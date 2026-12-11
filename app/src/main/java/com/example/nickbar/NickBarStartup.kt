@@ -7,19 +7,32 @@ import android.provider.Settings
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -140,21 +153,54 @@ private fun UpdateOverlay(updates: NickBarUpdateModel, modifier: Modifier) {
         if (ready != null && context.packageManager.canRequestPackageInstalls()) install(ready.apk)
     }
 
-    val status = when (val now = state) {
-        UpdateState.Checking -> ui(R.string.nb_update_checking)
-        is UpdateState.Notice -> ui(now.message)
-        is UpdateState.Downloading -> ui(R.string.nb_update_progress, now.progress)
+    val banner = when (val now = state) {
+        UpdateState.Checking, is UpdateState.Notice, is UpdateState.Downloading -> now
         else -> null
     }
-    if (status != null) {
+    AnimatedContent(
+        targetState = banner,
+        modifier = modifier.safeDrawingPadding().padding(horizontal = 16.dp, vertical = 8.dp),
+        contentAlignment = Alignment.TopCenter,
+        contentKey = { if (it is UpdateState.Downloading) UpdateState.Downloading::class else it },
+        transitionSpec = {
+            val motion = when {
+                initialState == null -> (fadeIn(tween(220)) +
+                    slideInVertically(tween(290, easing = LinearOutSlowInEasing)) { -it / 2 }) togetherWith
+                    ExitTransition.None
+                targetState == null -> EnterTransition.None togetherWith (fadeOut(tween(170)) +
+                    slideOutVertically(tween(210, easing = FastOutSlowInEasing)) { -it / 3 })
+                else -> fadeIn(tween(220, delayMillis = 45)) togetherWith fadeOut(tween(140))
+            }
+            motion.using(SizeTransform(clip = false) { _, _ -> tween(240, easing = FastOutSlowInEasing) })
+        },
+        label = "Update banner",
+    ) { visibleState ->
+        val status = when (visibleState) {
+            UpdateState.Checking -> ui(R.string.nb_update_checking)
+            is UpdateState.Notice -> ui(visibleState.message)
+            is UpdateState.Downloading -> ui(R.string.nb_update_progress, visibleState.progress)
+            else -> return@AnimatedContent
+        }
         Surface(
-            modifier = modifier.safeDrawingPadding().padding(horizontal = 16.dp, vertical = 8.dp)
-                .semantics { if (state !is UpdateState.Downloading) liveRegion = LiveRegionMode.Polite },
+            modifier = Modifier.semantics {
+                if (visibleState !is UpdateState.Downloading) liveRegion = LiveRegionMode.Polite
+            },
             shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp),
             color = PanelHi,
             contentColor = TextMain,
             shadowElevation = 4.dp,
-        ) { Text(status, modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) }
+        ) {
+            Row(
+                Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (visibleState == UpdateState.Checking) {
+                    CircularProgressIndicator(Modifier.size(15.dp), color = Accent, strokeWidth = 2.dp)
+                }
+                Text(status)
+            }
+        }
     }
 
     when (val now = state) {

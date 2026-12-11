@@ -30,6 +30,7 @@ object NickThemeStore {
 
     val selected = mutableStateOf(NickTheme.PURPLE)
     internal val wallpaper = mutableStateOf<WallpaperTheme?>(null)
+    internal val backdropAnimated = mutableStateOf(true)
     val wallpaperOpacity = mutableFloatStateOf(0.18f)
 
     private fun preferences(context: Context) =
@@ -40,6 +41,7 @@ object NickThemeStore {
         val name = preferences.getString("theme", "PURPLE")
         selected.value = NickTheme.entries.firstOrNull { it.name == name } ?: NickTheme.PURPLE
         setWallpaperOpacity(preferences.getFloat("wallpaper_opacity", 0.18f))
+        backdropAnimated.value = preferences.getBoolean("backdrop_animated", true)
     }
 
     suspend fun restoreWallpaper(context: Context) {
@@ -57,6 +59,11 @@ object NickThemeStore {
     fun choose(context: Context, theme: NickTheme) {
         selected.value = theme
         preferences(context).edit().putString("theme", theme.name).apply()
+    }
+
+    fun saveBackdropAnimation(context: Context, enabled: Boolean) {
+        backdropAnimated.value = enabled
+        preferences(context).edit().putBoolean("backdrop_animated", enabled).apply()
     }
 
     fun setWallpaperOpacity(value: Float) {

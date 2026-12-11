@@ -1,0 +1,29 @@
+<resources>
+  <string name="nb_rank_title">Account and ranking</string>
+  <string name="nb_rank_summary">Discord sign-in and ranking participation</string>
+  <string name="nb_rank_explanation">Participation is optional. When enabled, the title and artist of eligible plays are sent to the ranking. Discord can stay closed while you listen.</string>
+  <string name="nb_rank_unconfigured">This build is not configured to access the ranking.</string>
+  <string name="nb_rank_share">Participate in the ranking</string>
+  <string name="nb_rank_sign_out">Sign out</string>
+  <string name="nb_rank_delete">Delete NickBar account</string>
+  <string name="nb_rank_delete_confirm">This deletes your NickBar account and the plays you shared with the ranking. Your Discord account, music and local listening history are kept.</string>
+  <string name="nb_rank_deleted">NickBar account and ranking plays deleted.</string>
+  <string name="nb_rank_pending_delete">Deletion started. If your account is still available, try completing deletion again.</string>
+  <string name="nb_rank_cancel">Cancel</string>
+  <string name="nb_rank_working">Please wait…</string>
+  <string name="nb_rank_error">Could not complete the request. Check your connection and try again.</string>
+  <string name="nb_rank_discord">Sign in with Discord</string>
+  <string name="nb_rank_browser_error">NickBar could not open a browser to sign in with Discord.</string>
+  <string name="nb_rank_callback_error">Sign-in returned without a valid code or expired. Start sign-in again.</string>
+  <string name="nb_rank_session_error">NickBar received the sign-in code but could not create a Supabase session.</string>
+  <string name="nb_rank_account_error">The session was created, but the ranking server could not verify the account.</string>
+  <string name="nb_rank_worker_auth_config">Check the ranking server’s Supabase configuration.</string>
+  <string name="nb_rank_worker_auth_unavailable">The ranking server could not check the Supabase session.</string>
+  <string name="nb_rank_worker_storage_unavailable">The ranking server could not look up accounts in the D1 database.</string>
+  <string name="nb_rank_beta_denied">This Discord account cannot access the ranking beta. Check that its verified email is authorized for testing.</string>
+  <string name="nb_rank_no_submission">No plays confirmed since the app opened.</string>
+  <string name="nb_rank_last_submission">Last confirmed play: %1$s</string>
+  <string name="nb_theme_background_motion">Animate background</string>
+  <string name="nb_rank_discord_account">Discord account</string>
+  <string name="nb_rank_discord_linked">Connected with Discord</string>
+</resources>

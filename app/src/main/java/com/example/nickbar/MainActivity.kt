@@ -46,6 +46,8 @@ import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SuggestionChip
+import androidx.compose.material3.SuggestionChipDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
@@ -96,9 +98,15 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         if (savedInstanceState == null) introRun = 1
-        enableEdgeToEdge(navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT))
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
+        )
+        window.isStatusBarContrastEnforced = false
         window.isNavigationBarContrastEnforced = false
         DiscordPresence.init(this)
+        RankingAccount.restore(this)
+        RankingAccount.handleCallback(intent?.data)
         setContent {
             PurpleTheme {
                 NickBarStartup(updates, introRun) { ready ->
@@ -106,6 +114,11 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        RankingAccount.handleCallback(intent.data)
     }
 
     override fun onStart() {
@@ -301,11 +314,30 @@ fun App(
             )
         } else libraryState.SaveableStateProvider("library") {
             Box(Modifier.fillMaxSize()) {
+                val wallpaper = NickThemeStore.wallpaper.value
+                val showWallpaper = detail == null && !showPlayer && !showQueue &&
+                    NickThemeStore.selected.value == NickTheme.WALLPAPER
+                AnimatedVisibility(
+                    visible = showWallpaper && wallpaper != null,
+                    modifier = Modifier.matchParentSize(),
+                    enter = fadeIn(tween(260)),
+                    exit = fadeOut(tween(200)),
+                ) {
+                    wallpaper ?: return@AnimatedVisibility
+                    Image(
+                        bitmap = remember(wallpaper) { wallpaper.image.asImageBitmap() },
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        alpha = NickThemeStore.wallpaperOpacity.floatValue,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
+                Box(Modifier.matchParentSize().themeBackdrop(visible = !showSettings && !showPlayer && !showQueue))
                 Scaffold(
-                    containerColor = Bg,
+                    containerColor = Color.Transparent,
                     bottomBar = {
                         if (!searchKeyboard) {
-                            Column(Modifier.background(Bg)) {
+                            Column {
                                 MiniPlayer(vm) { showPlayer = true }
                                 NavigationBar(containerColor = Panel) {
                                     NavTab.entries.forEachIndexed { i, t ->
@@ -327,23 +359,6 @@ fun App(
                     },
                 ) { padding ->
                     Box(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).imePadding()) {
-                        val wallpaper = NickThemeStore.wallpaper.value
-                        val showWallpaper = detail == null && !showPlayer && !showQueue &&
-                            NickThemeStore.selected.value == NickTheme.WALLPAPER
-                        AnimatedVisibility(
-                            visible = showWallpaper && wallpaper != null,
-                            enter = fadeIn(tween(260)),
-                            exit = fadeOut(tween(200)),
-                        ) {
-                            wallpaper ?: return@AnimatedVisibility
-                            Image(
-                                bitmap = remember(wallpaper) { wallpaper.image.asImageBitmap() },
-                                contentDescription = null,
-                                contentScale = ContentScale.Crop,
-                                alpha = NickThemeStore.wallpaperOpacity.floatValue,
-                                modifier = Modifier.fillMaxSize(),
-                            )
-                        }
                         Column(Modifier.fillMaxSize()) {
                             TopBar(
                                 searching = searching,
@@ -503,9 +518,12 @@ private fun SortFilter(vm: PlayerViewModel) {
                 ),
             )
         }
-        SettingsButton(onClick = vm::toggleSortDirection) {
-            Text(if (vm.descending) "Z–A" else "A–Z", fontSize = 12.sp)
-        }
+        SuggestionChip(
+            onClick = vm::toggleSortDirection,
+            label = { Text(if (vm.descending) "Z–A" else "A–Z", fontSize = 12.sp) },
+            shape = RoundedCornerShape(50),
+            colors = SuggestionChipDefaults.suggestionChipColors(containerColor = Panel, labelColor = TextMain),
+        )
     }
 }
 

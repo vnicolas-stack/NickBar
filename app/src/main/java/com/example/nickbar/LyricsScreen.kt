@@ -43,6 +43,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
@@ -62,6 +63,12 @@ fun LyricsScreen(
     onClose: () -> Unit,
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
+    val view = LocalView.current
+    DisposableEffect(view, isVisible) {
+        val previouslyKeptOn = view.keepScreenOn
+        if (isVisible) view.keepScreenOn = true
+        onDispose { if (isVisible) view.keepScreenOn = previouslyKeptOn }
+    }
     val track = vm.current
     var lines by remember(track?.id) { mutableStateOf<List<LyricLine>>(emptyList()) }
     var loading by remember(track?.id) { mutableStateOf(track != null) }
@@ -215,6 +222,7 @@ fun LyricsScreen(
         Modifier
             .fillMaxSize()
             .background(Bg)
+            .themeBackdrop(visible = isVisible)
             .pointerInput(Unit) { detectTapGestures(onTap = { revealControls() }) }
             .statusBarsPadding()
             .navigationBarsPadding()

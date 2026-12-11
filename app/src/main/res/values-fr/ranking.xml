@@ -1,0 +1,5 @@
+<resources>
+  <string name="nb_theme_background_motion">Animer l’arrière-plan</string>
+  <string name="nb_rank_discord_account">Compte Discord</string>
+  <string name="nb_rank_discord_linked">Connecté avec Discord</string>
+</resources>

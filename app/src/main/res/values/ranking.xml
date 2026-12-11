@@ -1,0 +1,29 @@
+<resources>
+  <string name="nb_rank_title">Conta e ranking</string>
+  <string name="nb_rank_summary">Login com Discord e participação no ranking</string>
+  <string name="nb_rank_explanation">A participação é opcional. Ao ativar, você envia o título e o artista das escutas que contam para o ranking. O Discord pode ficar fechado durante a reprodução.</string>
+  <string name="nb_rank_unconfigured">Esta versão ainda não foi configurada para acessar o ranking.</string>
+  <string name="nb_rank_share">Participar do ranking</string>
+  <string name="nb_rank_sign_out">Sair da conta</string>
+  <string name="nb_rank_delete">Excluir conta do NickBar</string>
+  <string name="nb_rank_delete_confirm">Isso exclui sua conta no NickBar e as reproduções enviadas ao ranking. Sua conta do Discord, suas músicas e o histórico local serão preservados.</string>
+  <string name="nb_rank_deleted">Conta do NickBar e reproduções do ranking excluídas.</string>
+  <string name="nb_rank_pending_delete">Exclusão iniciada. Se a conta ainda existir, tente concluir a exclusão novamente.</string>
+  <string name="nb_rank_cancel">Cancelar</string>
+  <string name="nb_rank_working">Aguarde…</string>
+  <string name="nb_rank_error">Não foi possível concluir. Confira a conexão e tente novamente.</string>
+  <string name="nb_rank_browser_error">O NickBar não conseguiu abrir o navegador para entrar com Discord.</string>
+  <string name="nb_rank_callback_error">O retorno do login chegou sem um código válido ou expirou. Inicie o login novamente.</string>
+  <string name="nb_rank_session_error">O NickBar recebeu o código de login, mas não conseguiu criar a sessão no Supabase.</string>
+  <string name="nb_rank_account_error">A sessão foi criada, mas o servidor do ranking não conseguiu validar a conta.</string>
+  <string name="nb_rank_worker_auth_config">O servidor do ranking precisa que a configuração do Supabase seja conferida.</string>
+  <string name="nb_rank_worker_auth_unavailable">O servidor do ranking não conseguiu consultar a sessão no Supabase.</string>
+  <string name="nb_rank_worker_storage_unavailable">O servidor do ranking não conseguiu consultar as contas no banco D1.</string>
+  <string name="nb_rank_beta_denied">Essa conta do Discord não tem acesso à beta do ranking. Confira se o e-mail verificado é o autorizado para o teste.</string>
+  <string name="nb_rank_discord">Entrar com Discord</string>
+  <string name="nb_rank_no_submission">Nenhuma escuta confirmada desde que o app abriu.</string>
+  <string name="nb_rank_last_submission">Última escuta confirmada: %1$s</string>
+  <string name="nb_theme_background_motion">Animar o fundo</string>
+  <string name="nb_rank_discord_account">Conta do Discord</string>
+  <string name="nb_rank_discord_linked">Conectado pelo Discord</string>
+</resources>

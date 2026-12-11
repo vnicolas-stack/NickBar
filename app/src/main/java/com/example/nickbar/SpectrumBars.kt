@@ -95,8 +95,11 @@ fun SpectrumBars(processor: SpectrumAudioProcessor, modifier: Modifier = Modifie
         @Suppress("UNUSED_VARIABLE") val redraw = tick
         val slot = size.width / n
         val barW = slot * 0.7f
-        val graphTop = if (selectedBar >= 0) 19.dp.toPx() else 3.dp.toPx()
-        val graphBottom = (size.height - 18.dp.toPx()).coerceAtLeast(graphTop)
+        textPaint.textSize = 10.sp.toPx()
+        val lineHeight = textPaint.descent() - textPaint.ascent()
+        val axisHeight = max(18.dp.toPx(), lineHeight + 6.dp.toPx())
+        val graphTop = if (selectedBar >= 0) axisHeight else 3.dp.toPx()
+        val graphBottom = (size.height - axisHeight).coerceAtLeast(graphTop)
         val graphHeight = graphBottom - graphTop
         if (graphHeight <= 0f || slot <= 0f) return@Canvas
         val brush = Brush.verticalGradient(
@@ -126,17 +129,29 @@ fun SpectrumBars(processor: SpectrumAudioProcessor, modifier: Modifier = Modifie
         val frame = displayedFrame
         drawLine(TextDim.copy(alpha = 0.35f), Offset(0f, graphBottom), Offset(size.width, graphBottom))
         if (frame != null) {
-            textPaint.textSize = 10.sp.toPx()
             textPaint.color = TextMain.toArgb()
             val axis = drawContext.canvas.nativeCanvas
+            val edge = 6.dp.toPx()
+            val labelGap = 6.dp.toPx()
+            val baseline = graphBottom + (axisHeight - textPaint.ascent() - textPaint.descent()) / 2f
+            val lastLabel = "${SpectrumAudioProcessor.barFrequency(n - 0.5f, frame.sampleRate).roundToInt()} Hz"
+            val lastLabelStart = size.width - edge - textPaint.measureText(lastLabel)
             val labelCount = (size.width / 56.dp.toPx()).toInt().coerceIn(2, 8)
-            for (index in 0 until labelCount) {
+            var previousRight = edge - labelGap
+            for (index in 0 until labelCount - 1) {
                 val bar = index * (n - 1) / (labelCount - 1)
                 val frequency = SpectrumAudioProcessor.barFrequency(bar + 0.5f, frame.sampleRate)
                 val label = "${frequency.roundToInt()} Hz"
                 val halfText = textPaint.measureText(label) / 2f
-                val x = ((bar + 0.5f) * slot).coerceIn(halfText, max(halfText, size.width - halfText))
-                axis.drawText(label, x, size.height - 4.dp.toPx(), textPaint)
+                val x = ((bar + 0.5f) * slot).coerceAtLeast(edge + halfText)
+                val right = x + halfText
+                if (right > size.width - edge) continue
+                if (index != 0 && (x - halfText < previousRight + labelGap || right + labelGap > lastLabelStart)) continue
+                axis.drawText(label, x, baseline, textPaint)
+                previousRight = right
+            }
+            if (lastLabelStart >= previousRight + labelGap) {
+                axis.drawText(lastLabel, (lastLabelStart + size.width - edge) / 2f, baseline, textPaint)
             }
 
             if (selectedBar in 0 until n) {
@@ -154,7 +169,8 @@ fun SpectrumBars(processor: SpectrumAudioProcessor, modifier: Modifier = Modifie
                 } else {
                     "—"
                 }
-                axis.drawText("$band  |  $reading", size.width / 2f, 13.dp.toPx(), textPaint)
+                val readingBaseline = (axisHeight - textPaint.ascent() - textPaint.descent()) / 2f
+                axis.drawText("$band  |  $reading", size.width / 2f, readingBaseline, textPaint)
             }
         }
     }

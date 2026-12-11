@@ -50,6 +50,7 @@ private enum class SettingsSection(val titleRes: Int, val summaryRes: Int) {
     APPEARANCE(R.string.nb_aparencia, R.string.nb_cores_wallpaper_e_opacidade),
     LANGUAGE(R.string.nb_idioma, R.string.nb_idioma_da_interface),
     BACKUP(R.string.nb_backup, R.string.nb_importar_e_exportar_os_dados_do_nickbar),
+    RANKING(R.string.nb_rank_title, R.string.nb_rank_summary),
     ABOUT(R.string.nb_about, R.string.nb_about_summary),
 }
 
@@ -79,7 +80,7 @@ internal fun SettingsScreen(
         CrossfadeSettings(vm.playbackSettings) { showPlaybackConfig = false }
     }
     CompositionLocalProvider(LocalContentColor provides TextMain) {
-        Column(Modifier.fillMaxSize().background(Bg).safeDrawingPadding()) {
+        Column(Modifier.fillMaxSize().background(Bg).themeBackdrop(visible = active).safeDrawingPadding()) {
             Row(
                 Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -157,6 +158,18 @@ internal fun SettingsScreen(
                                 }
                             }
                             SettingsDivider()
+                            Row(
+                                Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            ) {
+                                Text(ui(R.string.nb_theme_background_motion), modifier = Modifier.weight(1f))
+                                Switch(
+                                    checked = NickThemeStore.backdropAnimated.value,
+                                    onCheckedChange = { NickThemeStore.saveBackdropAnimation(context, it) },
+                                )
+                            }
+                            SettingsDivider()
                             val wallpaper = NickThemeStore.wallpaper.value
                             val wallpaperSelected = NickThemeStore.selected.value == NickTheme.WALLPAPER
                             if (wallpaper != null) {
@@ -225,6 +238,7 @@ internal fun SettingsScreen(
                                 }
                             }
                         }
+                        SettingsSection.RANKING -> RankingAccountSettings(active && section == SettingsSection.RANKING)
                         SettingsSection.ABOUT -> AboutNickBar(onCheckUpdate)
                         SettingsSection.BACKUP -> {
                             SettingsButton(enabled = !backupBusy, onClick = onExportBackup) {
