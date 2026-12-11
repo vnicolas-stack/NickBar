@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="NickBar é um reprodutor de música offline para Android com biblioteca local, letras sincronizadas e visualizadores de áudio.">
+  <meta name="description" content="NickBar é um reprodutor de música offline para Android com biblioteca local, letras sincronizadas, visualizadores de áudio e ranking opcional da comunidade.">
   <meta name="theme-color" content="#130e1c">
   <title>NickBar — Player de música para Android</title>
   <style>
@@ -93,6 +93,12 @@
     figcaption { margin-top: 1rem; font-weight: 650; text-align: center; }
     h3 { margin: 0; font-size: 1.05rem; }
     article p { margin-bottom: 0; }
+    .ranking-feature {
+      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap;
+      gap: 1rem 1.5rem; margin-top: 1rem;
+      background: radial-gradient(ellipse at 95% 0%, #60378272, transparent 62%), #1d1327ed;
+    }
+    .ranking-feature p { max-width: 42rem; }
     footer { padding-block: 1.25rem 2.5rem; border-top: 1px solid var(--line); }
     .motion-toggle { font: inherit; color: var(--muted); background: #22162e; border: 1px solid #a276b9; border-radius: 2rem; padding: .55rem .95rem; min-height: 44px; cursor: pointer; }
     footer { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 1rem; }
@@ -155,13 +161,20 @@
         <article><h3>Controles de áudio</h3><p>Ajuste o som com equalizador e acompanhe a reprodução com barras de frequência ou espectrograma.</p></article>
         <article><h3>Discord Rich Presence</h3><p>Mostre no perfil do Discord a faixa que está tocando e detalhes como formato e taxa de amostragem.</p></article>
       </div>
+      <article class="ranking-feature">
+        <div>
+          <h3>Ranking da comunidade</h3>
+          <p>Veja as faixas mais escutadas nas últimas 24 horas, 7 dias ou 30 dias. Quer contribuir? Entre com Discord e ative a participação em <strong>Conta e ranking</strong> no app.</p>
+        </div>
+        <a class="button" href="ranking.html">Ver mais escutadas</a>
+      </article>
     </section>
 
     <footer>
       <nav class="footer-links" aria-label="Informações do projeto">
         <a href="https://github.com/vnicolas-stack/NickBar/issues">Suporte</a>
-        <a href="https://vnicolas-stack.github.io/NickBar/termos.html">Termos de uso</a>
-        <a href="https://vnicolas-stack.github.io/NickBar/privacidade.html">Privacidade</a>
+        <a href="termos.html">Termos de uso</a>
+        <a href="privacidade.html">Privacidade</a>
       </nav>
       <button class="motion-toggle" type="button" hidden>Pausar animações</button>
     </footer>
