@@ -187,6 +187,13 @@ function render(tracks) {
 const coverCatalog = 'https://www.theaudiodb.com/api/v1/json/123/';
 const coverCache = new Map();
 
+// Álbuns conferidos no catálogo. A seleção depende da faixa, não da posição no pódio.
+const verifiedAlbums = new Map([
+  ['sunday morning|maroon 5', ['Songs About Jane', 'release-group/93d5a1d1-73c0-34d3-b7f1-49473c48face']],
+  ['all i want for christmas is you|mariah carey', ['Merry Christmas', 'release-group/ea885664-bf25-3e52-8ce0-15a84aed4a83']],
+  ['caramelldansen|caramell', ['Supergott', 'release/94d165ce-383f-42f1-aff1-989e86ef4790']],
+]);
+
 function coverMatchText(value) {
   return typeof value === 'string'
     ? value.normalize('NFKD').toLowerCase().replace(/\p{M}/gu, '')
@@ -246,11 +253,14 @@ async function findCover(track, signal) {
   return cover;
 }
 
-function showCover(cover, art, signal) {
+function showCover(cover, art, signal, onError) {
   const image = new Image();
   image.alt = '';
   image.decoding = 'async';
   image.referrerPolicy = 'no-referrer';
+  if (onError) image.addEventListener('error', () => {
+    if (!signal.aborted && art.isConnected) onError();
+  }, { once: true });
   image.addEventListener('load', () => {
     if (signal.aborted || !art.isConnected) return;
     art.replaceChildren(image);
@@ -260,23 +270,41 @@ function showCover(cover, art, signal) {
     const source = document.createElement('a');
     source.href = cover.source;
     source.textContent = cover.albumTitle;
-    credit.append('Capa de ', source, ' · TheAudioDB');
+    credit.append('Capa de ', source, ' · ', cover.catalog ?? 'TheAudioDB');
     credits.append(credit);
     credits.hidden = false;
   }, { once: true });
   image.src = cover.image;
 }
 
+async function showCatalogCover(track, art, signal) {
+  if (signal.aborted) return;
+  try {
+    const cover = await findCover(track, signal);
+    if (cover && !signal.aborted && art.isConnected) showCover(cover, art, signal);
+  } catch (error) {
+    if (!signal.aborted) console.debug('NickBar: consulta de capa indisponível.', error.message);
+  }
+}
+
 async function loadCovers(tracks, signal) {
   for (const [index, track] of tracks.slice(0, 3).entries()) {
     if (signal.aborted) return;
-    try {
-      const art = podium.querySelector(`[data-art="${index + 1}"]`);
-      if (!art) continue;
-      const cover = await findCover(track, signal);
-      if (cover && !signal.aborted) showCover(cover, art, signal);
-    } catch {
-      // A arte padrão fica visível se o catálogo estiver indisponível.
+    const art = podium.querySelector(`[data-art="${index + 1}"]`);
+    if (!art) continue;
+
+    const key = `${coverMatchText(track.title)}|${coverMatchText(track.artist)}`;
+    const known = verifiedAlbums.get(key);
+    if (known) {
+      const [albumTitle, path] = known;
+      showCover({
+        image: `https://coverartarchive.org/${path}/front-250`,
+        source: `https://musicbrainz.org/${path}`,
+        albumTitle,
+        catalog: 'Cover Art Archive',
+      }, art, signal, () => showCatalogCover(track, art, signal));
+    } else {
+      await showCatalogCover(track, art, signal);
     }
   }
 }
