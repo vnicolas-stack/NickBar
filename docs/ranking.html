@@ -4,7 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="ranking-api" content="https://nickbar-ranking.nickbar-nicolas.workers.dev">
+<meta name="description" content="Veja as músicas mais escutadas pela comunidade NickBar em 24 horas, 7 dias ou 30 dias.">
 <meta name="theme-color" content="#0e0915">
+<link rel="icon" type="image/png" sizes="512x512" href="images/favicon.png">
 <title>Mais escutadas · NickBar</title>
 <style>
 :root{color-scheme:dark;--bg:#0e0915;--ink:#faf3ff;--muted:#c3b0cf;--line:#f1c2ff25;--violet:#bd8cff;font-family:system-ui,sans-serif}
@@ -16,7 +18,7 @@ a:focus-visible,button:focus-visible{outline:2px solid #f8d6ff;outline-offset:4p
 .shell{width:min(1120px,calc(100% - 3rem));margin-inline:auto}
 .top{display:flex;align-items:center;justify-content:space-between;gap:1rem;min-height:74px;border-bottom:1px solid var(--line)}
 .brand{display:flex;align-items:center;gap:.7rem;font-size:1.15rem;font-weight:850;letter-spacing:-.035em}
-.mark{display:grid;place-items:center;width:36px;height:36px;border-radius:11px;background:linear-gradient(145deg,#f498db,#b478ff 52%,#44317a);text-shadow:0 2px #3c1b66;color:#fff;font-size:1.45rem}
+.mark{display:block;flex:none;width:36px;height:36px;border-radius:11px;object-fit:cover}
 .status{font-size:.82rem;color:#e4cdf2;border:1px solid #dca7ff45;padding:.38rem .72rem;border-radius:100px;background:#1e102c99;white-space:nowrap}
 .hero{text-align:center;padding:clamp(2.5rem,6vw,4.6rem) 0 0;position:relative;isolation:isolate}
 .hero h1{font-size:clamp(2.4rem,7.6vw,5.5rem);letter-spacing:-.075em;line-height:.97;margin:0;color:#fff3ff;text-shadow:0 0 48px #d496ff58}
@@ -53,10 +55,14 @@ a:focus-visible,button:focus-visible{outline:2px solid #f8d6ff;outline-offset:4p
 .crown::after{background:linear-gradient(115deg,transparent 40%,#fff9 50%,transparent 60%) 100% 0/330% 100%;animation:crown-glint 4.7s ease-in-out infinite}
 @keyframes crown-float{0%,100%{transform:translateY(0) rotate(-6deg)}50%{transform:translateY(-8px) rotate(6deg)}}
 @keyframes crown-glint{0%,45%{background-position:100% 0}75%,100%{background-position:0 0}}
-.step{height:var(--height);display:grid;align-content:center;justify-items:center;gap:.08rem;background:linear-gradient(180deg,rgb(var(--tint)/.26),rgb(var(--tint)/.065));border:1px solid rgb(var(--tint)/.38);border-top:2px solid rgb(var(--tint)/.7);border-radius:5px 5px 16px 16px;box-shadow:inset 0 12px 34px rgb(var(--tint)/.13);font-variant-numeric:tabular-nums}
+.step{min-height:var(--height);display:grid;align-content:center;justify-items:center;gap:.22rem;padding:.65rem .24rem;line-height:1.15;background:linear-gradient(180deg,rgb(var(--tint)/.26),rgb(var(--tint)/.065));border:1px solid rgb(var(--tint)/.38);border-top:2px solid rgb(var(--tint)/.7);border-radius:5px 5px 16px 16px;box-shadow:inset 0 12px 34px rgb(var(--tint)/.13);font-variant-numeric:tabular-nums}
 .step .rank{font-size:clamp(1.2rem,3.7vw,2.8rem);font-weight:880;line-height:1;color:rgb(var(--tint));text-shadow:0 0 18px rgb(var(--tint)/.45)}
 .step b{font-size:clamp(.93rem,2.2vw,1.4rem)}
-.step small{font-size:clamp(.63rem,1.35vw,.82rem);color:var(--muted)}
+.step small{font-size:clamp(.63rem,1.35vw,.82rem);color:var(--muted);overflow-wrap:anywhere}
+.art img{position:relative;z-index:1;display:block;width:100%;height:100%;object-fit:contain;background:#140b25}
+.art.has-cover::before,.art.has-cover::after{display:none}
+.art-credits{margin:.55rem 0 0;padding:0;list-style:none;text-align:center;color:var(--muted);font-size:.76rem;line-height:1.5;overflow-wrap:anywhere}
+.art-credits a{text-decoration:underline;text-underline-offset:.17em}
 .list{max-width:920px;margin:clamp(2rem,6vw,3.7rem) auto 0}
 .list h2{margin:0 0 1rem;font-size:1.6rem;letter-spacing:-.035em}
 table{border-collapse:separate;border-spacing:0;width:100%;background:#1a1024e6;border:1px solid var(--line);border-radius:16px;overflow:hidden;font-variant-numeric:tabular-nums}
@@ -70,7 +76,7 @@ tbody th{width:1%;white-space:nowrap;color:var(--violet);font-weight:750}
 .name span{display:block;color:var(--muted);font-size:.86rem;margin-top:.13rem}
 footer{max-width:920px;margin:1rem auto 3rem;font-size:.84rem;color:var(--muted)}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-@media(max-width:560px){.shell{width:calc(100% - 1.4rem)}.top{min-height:61px}.hero p{font-size:.96rem}.podium{gap:7px}.track{border-radius:13px 13px 4px 4px}.art{border-radius:8px}.step{height:calc(var(--height)*.86)}.step small{font-size:.64rem}.crown{width:51px;height:39px;top:-47px}}
+@media(max-width:560px){.shell{width:calc(100% - 1.4rem)}.top{min-height:61px}.hero p{font-size:.96rem}.podium{gap:7px}.track{border-radius:13px 13px 4px 4px}.art{border-radius:8px}.step{min-height:calc(var(--height)*.86)}.step small{font-size:.64rem}.crown{width:51px;height:39px;top:-47px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important}}
 .footer-links{display:flex;flex-wrap:wrap;gap:.55rem 1.15rem}.footer-links a{color:#edceff;text-underline-offset:.2em;text-decoration:underline}.footer-links a:hover{color:white}
 .foot{border-top:1px solid var(--line);padding-top:1rem;display:flex;flex-wrap:wrap;gap:.7rem 1.15rem;justify-content:space-between}
@@ -79,19 +85,25 @@ footer{max-width:920px;margin:1rem auto 3rem;font-size:.84rem;color:var(--muted)
 .list tbody tr{animation:row-in .45s ease-out both;animation-delay:var(--row-delay)}
 @keyframes row-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
 @media(prefers-reduced-motion:reduce){.track,.step{transition:none}}
+.participate{max-width:920px;margin:2rem auto;padding:clamp(1rem,3vw,1.5rem);border:1px solid var(--line);border-radius:18px;background:radial-gradient(ellipse at 100% 0%,#60378272,transparent 66%),#1a1024;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:1rem}
+.participate > div{flex:1 1 19rem}
+.participate h2{margin:0;font-size:1.2rem;letter-spacing:-.02em}
+.participate p{margin:.48rem 0 0;color:var(--muted);line-height:1.55}
+.participate a{display:inline-flex;align-items:center;min-height:44px;border:1px solid #dca7ff6b;border-radius:.85rem;padding:.6rem .95rem;color:#f3d9ff;font-weight:700}
+.participate a:hover{background:#f1c2ff16}
 .ranking-status{max-width:920px;margin:2rem auto;text-align:center;color:var(--muted);padding:1.1rem;border:1px solid var(--line);border-radius:14px}
 </style>
 </head>
 <body>
 <div class="shell">
 <header class="top">
-  <a class="brand" href="https://vnicolas-stack.github.io/NickBar/"><span class="mark" aria-hidden="true">N</span>NickBar</a>
+  <a class="brand" href="https://vnicolas-stack.github.io/NickBar/"><img class="mark" src="./images/nickbar-player.png" width="36" height="36" alt="">NickBar</a>
   <span class="status">Ranking global</span>
 </header>
 <main>
   <div class="hero">
     <h1>Mais escutadas</h1>
-    <p>As faixas mais tocadas pela comunidade NickBar.</p>
+    <p>As faixas mais tocadas por quem participa do ranking da comunidade NickBar.</p>
     <div class="period" role="group" aria-label="Período do ranking">
       <button type="button" data-period="24h" aria-pressed="false">24 horas</button>
       <button type="button" data-period="7" aria-pressed="false">7 dias</button>
@@ -102,6 +114,7 @@ footer{max-width:920px;margin:1rem auto 3rem;font-size:.84rem;color:var(--muted)
   <section class="stage" hidden aria-label="Pódio">
     <div class="particles" aria-hidden="true"></div>
     <ol class="podium" aria-label="Três primeiros lugares"></ol>
+    <ul class="art-credits" aria-label="Créditos das capas" hidden></ul>
   </section>
   <section class="list" hidden aria-labelledby="list-title">
     <h2 id="list-title">Do 4º lugar em diante</h2>
@@ -110,13 +123,20 @@ footer{max-width:920px;margin:1rem auto 3rem;font-size:.84rem;color:var(--muted)
       <tbody></tbody>
     </table>
   </section>
+  <section class="participate" aria-labelledby="participate-title">
+    <div>
+      <h2 id="participate-title">Como participar</h2>
+      <p>No app, abra <strong>Configurações → Conta e ranking</strong>, entre com Discord e ative <strong>Participar do ranking</strong>. Esta página mostra a soma das reproduções por faixa.</p>
+    </div>
+    <a href="./">Conhecer o NickBar</a>
+  </section>
 </main>
 <footer class="foot">
   <span>NickBar · Mais escutadas</span>
   <nav class="footer-links" aria-label="Informações do projeto">
         <a href="https://github.com/vnicolas-stack/NickBar/issues">Suporte</a>
-        <a href="https://vnicolas-stack.github.io/NickBar/termos.html">Termos de uso</a>
-        <a href="https://vnicolas-stack.github.io/NickBar/privacidade.html">Privacidade</a>
+        <a href="termos.html">Termos de uso</a>
+        <a href="privacidade.html">Privacidade</a>
       </nav>
 </footer>
 </div>
@@ -126,6 +146,7 @@ const format = new Intl.NumberFormat('pt-BR');
 const stage = document.querySelector('.stage');
 const list = document.querySelector('.list');
 const podium = document.querySelector('.podium');
+const credits = document.querySelector('.art-credits');
 const table = document.querySelector('tbody');
 const status = document.querySelector('#result');
 const periodButtons = document.querySelectorAll('[data-period]');
@@ -143,14 +164,16 @@ function escapeHtml(text) {
 }
 
 function render(tracks) {
+  credits.replaceChildren();
+  credits.hidden = true;
   podium.innerHTML = tracks.slice(0,3).map((track, position) => {
     const rank = position + 1;
     const [base, accent] = palettes[position];
-    return `<li value="${rank}" class="place" data-rank="${rank}" style="--height:${[133,108,86][position]}px;--delay:${position * 90}ms">
+    return `<li value="${rank}" class="place" data-rank="${rank}" style="--height:${[133,108,91][position]}px;--delay:${position * 90}ms">
       ${rank === 1 ? '<div class="crown" aria-hidden="true"></div>' : ''}
       <div class="track"><span class="art" aria-hidden="true" data-art="${rank}" style="--a:${base};--b:${accent}"></span>
       <h2>${escapeHtml(track.title)}</h2><p>${escapeHtml(track.artist)}</p></div>
-      <div class="step"><span class="rank">${rank}º</span><b>${format.format(track.plays)}</b><small>reproduções</small></div>
+      <div class="step"><span class="rank">${rank}º</span><b>${format.format(track.plays)}</b><small>${track.plays === 1 ? "reprodução" : "reproduções"}</small></div>
     </li>`;
   }).join('');
   table.innerHTML = tracks.slice(3).map((track, index) =>
@@ -158,6 +181,104 @@ function render(tracks) {
   ).join('');
   stage.hidden = tracks.length === 0;
   list.hidden = tracks.length < 4;
+}
+
+// Chave pública de demonstração documentada pelo TheAudioDB.
+const coverCatalog = 'https://www.theaudiodb.com/api/v1/json/123/';
+const coverCache = new Map();
+
+function coverMatchText(value) {
+  return typeof value === 'string'
+    ? value.normalize('NFKD').toLowerCase().replace(/\p{M}/gu, '')
+      .replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
+    : '';
+}
+
+function catalogImage(value) {
+  if (typeof value !== 'string' || !value) return null;
+  try {
+    const url = new URL(value);
+    const allowed = ['www.theaudiodb.com', 'theaudiodb.com', 'r2.theaudiodb.com', 'cdn.theaudiodb.com'];
+    return url.protocol === 'https:' && allowed.includes(url.hostname) && !url.port &&
+      !url.username && !url.password && url.pathname.startsWith('/images/media/album/thumb/')
+      ? url.href : null;
+  } catch {
+    return null;
+  }
+}
+
+async function catalogRequest(endpoint, parameters, signal) {
+  const url = new URL(endpoint, coverCatalog);
+  url.search = new URLSearchParams(parameters);
+  const response = await fetch(url, { signal, credentials: 'omit', referrerPolicy: 'no-referrer' });
+  if (!response.ok) throw new Error('Catálogo indisponível');
+  return response.json();
+}
+
+async function findCover(track, signal) {
+  const targetTitle = coverMatchText(track.title);
+  const targetArtist = coverMatchText(track.artist);
+  if (!targetTitle || !targetArtist) return null;
+  const key = JSON.stringify([targetTitle, targetArtist]);
+  if (coverCache.has(key)) return coverCache.get(key);
+
+  const data = await catalogRequest('searchtrack.php', { s: track.artist, t: track.title }, signal);
+  const result = (Array.isArray(data?.track) ? data.track : []).find(item =>
+    coverMatchText(item?.strTrack) === targetTitle && coverMatchText(item?.strArtist) === targetArtist
+  );
+  let cover = null;
+  if (result && /^\d{1,14}$/.test(result.idAlbum ?? '')) {
+    const albumId = String(result.idAlbum);
+    let image = catalogImage(result.strAlbumThumb);
+    let albumTitle = typeof result.strAlbum === 'string' ? result.strAlbum : track.title;
+    if (!image) {
+      const albums = await catalogRequest('album.php', { i: albumId }, signal);
+      const album = (Array.isArray(albums?.album) ? albums.album : [])
+        .find(item => String(item?.idAlbum) === albumId);
+      image = catalogImage(album?.strAlbumThumb);
+      if (typeof album?.strAlbum === 'string') albumTitle = album.strAlbum;
+    }
+    if (image) cover = { image, albumTitle, source: `https://www.theaudiodb.com/album/${albumId}` };
+  }
+  if (signal.aborted) return null;
+  if (coverCache.size >= 48) coverCache.delete(coverCache.keys().next().value);
+  coverCache.set(key, cover);
+  return cover;
+}
+
+function showCover(cover, art, signal) {
+  const image = new Image();
+  image.alt = '';
+  image.decoding = 'async';
+  image.referrerPolicy = 'no-referrer';
+  image.addEventListener('load', () => {
+    if (signal.aborted || !art.isConnected) return;
+    art.replaceChildren(image);
+    art.classList.add('has-cover');
+
+    const credit = document.createElement('li');
+    const source = document.createElement('a');
+    source.href = cover.source;
+    source.textContent = cover.albumTitle;
+    credit.append('Capa de ', source, ' · TheAudioDB');
+    credits.append(credit);
+    credits.hidden = false;
+  }, { once: true });
+  image.src = cover.image;
+}
+
+async function loadCovers(tracks, signal) {
+  for (const [index, track] of tracks.slice(0, 3).entries()) {
+    if (signal.aborted) return;
+    try {
+      const art = podium.querySelector(`[data-art="${index + 1}"]`);
+      if (!art) continue;
+      const cover = await findCover(track, signal);
+      if (cover && !signal.aborted) showCover(cover, art, signal);
+    } catch {
+      // A arte padrão fica visível se o catálogo estiver indisponível.
+    }
+  }
 }
 
 async function load(period) {
@@ -176,12 +297,13 @@ async function load(period) {
   try {
     const url = new URL('/api/ranking', apiOrigin);
     url.searchParams.set('period', period);
-    const response = await fetch(url, { signal: controller.signal });
+    const response = await fetch(url, { signal: controller.signal, credentials: 'omit', referrerPolicy: 'no-referrer' });
     if (!response.ok) throw new Error('Ranking indisponível');
     const data = await response.json();
     if (controller.signal.aborted) return;
+    if (!Array.isArray(data?.tracks)) throw new Error('Resposta inválida do ranking');
     const tracks = data.tracks.filter(track =>
-      typeof track.title === 'string' && typeof track.artist === 'string' &&
+      typeof track?.title === 'string' && typeof track.artist === 'string' &&
       Number.isSafeInteger(track.plays) && track.plays > 0
     );
     render(tracks);
@@ -189,6 +311,7 @@ async function load(period) {
       status.textContent = 'Ainda não há reproduções registradas neste período.';
       return;
     }
+    loadCovers(tracks, controller.signal);
     status.classList.add('sr');
     status.textContent = `Primeiro lugar: ${tracks[0].title}.`;
   } catch {
