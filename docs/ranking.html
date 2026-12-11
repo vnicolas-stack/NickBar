@@ -4,7 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="ranking-api" content="https://nickbar-ranking.nickbar-nicolas.workers.dev">
+<meta name="description" content="Veja as músicas mais escutadas pela comunidade NickBar em 24 horas, 7 dias ou 30 dias.">
 <meta name="theme-color" content="#0e0915">
+<link rel="icon" type="image/png" sizes="512x512" href="./favicon.png">
 <title>Mais escutadas · NickBar</title>
 <style>
 :root{color-scheme:dark;--bg:#0e0915;--ink:#faf3ff;--muted:#c3b0cf;--line:#f1c2ff25;--violet:#bd8cff;font-family:system-ui,sans-serif}
@@ -16,7 +18,7 @@ a:focus-visible,button:focus-visible{outline:2px solid #f8d6ff;outline-offset:4p
 .shell{width:min(1120px,calc(100% - 3rem));margin-inline:auto}
 .top{display:flex;align-items:center;justify-content:space-between;gap:1rem;min-height:74px;border-bottom:1px solid var(--line)}
 .brand{display:flex;align-items:center;gap:.7rem;font-size:1.15rem;font-weight:850;letter-spacing:-.035em}
-.mark{display:grid;place-items:center;width:36px;height:36px;border-radius:11px;background:linear-gradient(145deg,#f498db,#b478ff 52%,#44317a);text-shadow:0 2px #3c1b66;color:#fff;font-size:1.45rem}
+.mark{display:block;flex:none;width:36px;height:36px;border-radius:11px;object-fit:cover}
 .status{font-size:.82rem;color:#e4cdf2;border:1px solid #dca7ff45;padding:.38rem .72rem;border-radius:100px;background:#1e102c99;white-space:nowrap}
 .hero{text-align:center;padding:clamp(2.5rem,6vw,4.6rem) 0 0;position:relative;isolation:isolate}
 .hero h1{font-size:clamp(2.4rem,7.6vw,5.5rem);letter-spacing:-.075em;line-height:.97;margin:0;color:#fff3ff;text-shadow:0 0 48px #d496ff58}
@@ -79,19 +81,25 @@ footer{max-width:920px;margin:1rem auto 3rem;font-size:.84rem;color:var(--muted)
 .list tbody tr{animation:row-in .45s ease-out both;animation-delay:var(--row-delay)}
 @keyframes row-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
 @media(prefers-reduced-motion:reduce){.track,.step{transition:none}}
+.participate{max-width:920px;margin:2rem auto;padding:clamp(1rem,3vw,1.5rem);border:1px solid var(--line);border-radius:18px;background:radial-gradient(ellipse at 100% 0%,#60378272,transparent 66%),#1a1024;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:1rem}
+.participate > div{flex:1 1 19rem}
+.participate h2{margin:0;font-size:1.2rem;letter-spacing:-.02em}
+.participate p{margin:.48rem 0 0;color:var(--muted);line-height:1.55}
+.participate a{display:inline-flex;align-items:center;min-height:44px;border:1px solid #dca7ff6b;border-radius:.85rem;padding:.6rem .95rem;color:#f3d9ff;font-weight:700}
+.participate a:hover{background:#f1c2ff16}
 .ranking-status{max-width:920px;margin:2rem auto;text-align:center;color:var(--muted);padding:1.1rem;border:1px solid var(--line);border-radius:14px}
 </style>
 </head>
 <body>
 <div class="shell">
 <header class="top">
-  <a class="brand" href="https://vnicolas-stack.github.io/NickBar/"><span class="mark" aria-hidden="true">N</span>NickBar</a>
+  <a class="brand" href="https://vnicolas-stack.github.io/NickBar/"><img class="mark" src="./images/nickbar-player.png" width="36" height="36" alt="">NickBar</a>
   <span class="status">Ranking global</span>
 </header>
 <main>
   <div class="hero">
     <h1>Mais escutadas</h1>
-    <p>As faixas mais tocadas pela comunidade NickBar.</p>
+    <p>As faixas mais tocadas por quem participa do ranking da comunidade NickBar.</p>
     <div class="period" role="group" aria-label="Período do ranking">
       <button type="button" data-period="24h" aria-pressed="false">24 horas</button>
       <button type="button" data-period="7" aria-pressed="false">7 dias</button>
@@ -110,13 +118,20 @@ footer{max-width:920px;margin:1rem auto 3rem;font-size:.84rem;color:var(--muted)
       <tbody></tbody>
     </table>
   </section>
+  <section class="participate" aria-labelledby="participate-title">
+    <div>
+      <h2 id="participate-title">Como participar</h2>
+      <p>No app, abra <strong>Configurações → Conta e ranking</strong>, entre com Discord e ative <strong>Participar do ranking</strong>. Esta página mostra a soma das reproduções por faixa.</p>
+    </div>
+    <a href="./">Conhecer o NickBar</a>
+  </section>
 </main>
 <footer class="foot">
   <span>NickBar · Mais escutadas</span>
   <nav class="footer-links" aria-label="Informações do projeto">
         <a href="https://github.com/vnicolas-stack/NickBar/issues">Suporte</a>
-        <a href="https://vnicolas-stack.github.io/NickBar/termos.html">Termos de uso</a>
-        <a href="https://vnicolas-stack.github.io/NickBar/privacidade.html">Privacidade</a>
+        <a href="termos.html">Termos de uso</a>
+        <a href="privacidade.html">Privacidade</a>
       </nav>
 </footer>
 </div>
@@ -176,12 +191,13 @@ async function load(period) {
   try {
     const url = new URL('/api/ranking', apiOrigin);
     url.searchParams.set('period', period);
-    const response = await fetch(url, { signal: controller.signal });
+    const response = await fetch(url, { signal: controller.signal, credentials: 'omit', referrerPolicy: 'no-referrer' });
     if (!response.ok) throw new Error('Ranking indisponível');
     const data = await response.json();
     if (controller.signal.aborted) return;
+    if (!Array.isArray(data?.tracks)) throw new Error('Resposta inválida do ranking');
     const tracks = data.tracks.filter(track =>
-      typeof track.title === 'string' && typeof track.artist === 'string' &&
+      typeof track?.title === 'string' && typeof track.artist === 'string' &&
       Number.isSafeInteger(track.plays) && track.plays > 0
     );
     render(tracks);
