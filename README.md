@@ -2,25 +2,30 @@
 
 O NickBar é um reprodutor de músicas locais para Android. Organize sua biblioteca, ouça os arquivos do aparelho offline e acompanhe letras sincronizadas. Se quiser compartilhar suas escutas, participe do ranking da comunidade.
 
-[Baixar o APK](https://github.com/vnicolas-stack/NickBar/releases/latest) · [Site do NickBar](https://vnicolas-stack.github.io/NickBar/) · [Ranking](https://vnicolas-stack.github.io/NickBar/ranking.html) · [Histórico de versões](https://github.com/vnicolas-stack/NickBar/releases)
+[Baixar o APK](https://github.com/vnicolas-stack/NickBar/releases/latest) · [Site do NickBar](https://vnicolas-stack.github.io/NickBar/) · [Ranking](https://vnicolas-stack.github.io/NickBar/ranking.html) · [Discord da comunidade](https://discord.gg/uarXEFwGvX) · [Histórico de versões](https://github.com/vnicolas-stack/NickBar/releases)
 
 ## Capturas de tela
 
 ### Tela inicial
 
-<img width="230" alt="image" src="https://github.com/user-attachments/assets/68e4de14-96c8-463e-90b1-06eb2fc0b659" />
+<!--
+Salve a captura da aba Músicas em docs/images/tela-inicial.webp e descomente a linha abaixo.
+<img src="docs/images/tela-inicial.webp" alt="Tela inicial do NickBar com biblioteca e miniplayer" width="280">
+-->
 
 ### Ranking da comunidade
 
-<img width="1917" height="1078" alt="image" src="https://github.com/user-attachments/assets/39ba2f87-dae4-41df-8663-c0e2b982cd1d" />
-
-### Ranking local NickBar
-
-<img width="230" alt="image" src="https://github.com/user-attachments/assets/1e036309-77dc-4455-b350-9192fdaf9e80" />
+<!--
+Salve a captura do pódio do site em docs/images/ranking-comunidade.webp e descomente a linha abaixo.
+<img src="docs/images/ranking-comunidade.webp" alt="Pódio do ranking da comunidade NickBar" width="640">
+-->
 
 ### Configurações
 
-<img width="230" alt="image" src="https://github.com/user-attachments/assets/67e9b26c-5682-4a3b-baa3-02d23804e293" />
+<!--
+Salve a captura do menu de configurações em docs/images/configuracoes.webp e descomente a linha abaixo.
+<img src="docs/images/configuracoes.webp" alt="Menu de configurações do NickBar" width="280">
+-->
 
 ## Instalação e atualizações
 
@@ -37,7 +42,7 @@ Quem usa a v0.1.5 ou anterior pode baixar a atualização pelo GitHub. Em instal
 ## Ranking e conta
 
 - **Mais escutadas no aparelho.** A contagem local mostra quais faixas você mais ouve, com pódio e uma lista numerada. A contagem começou na v0.1.6.
-- **Ranking da comunidade.** O [ranking público](https://vnicolas-stack.github.io/NickBar/ranking.html) mostra títulos, artistas e totais de reprodução em **24 horas**, **7 dias** ou **30 dias**. A consulta é aberta a visitantes.
+- **Ranking da comunidade.** O [ranking público](https://vnicolas-stack.github.io/NickBar/ranking.html) mostra títulos, artistas e totais de reprodução dos **últimos 30 dias**. A consulta é aberta a visitantes.
 
 Para contribuir com o ranking, abra **Configurações → Conta e ranking**, entre com Discord e ative **Participar do ranking**. O cartão mostra o perfil conectado. As escutas elegíveis são enviadas enquanto o app tem conexão, e o Discord pode ficar fechado durante a reprodução.
 
@@ -52,11 +57,17 @@ Desative a participação para interromper novos envios. A opção **Excluir con
 - **Discord Rich Presence.** Nas versões que incluem o SDK do Discord, pode mostrar no perfil a faixa em reprodução e detalhes de áudio.
 - **Backup.** Em **Configurações → Backup**, exporte ou importe playlists, regras das playlists inteligentes, letras manuais e ajustes de sincronia. Guarde uma cópia dos arquivos de áudio separadamente.
 
+## Descobrir músicas
+
+Na barra inferior, abra **Descobrir** pela bússola para buscar músicas no [Audius](https://audius.co/). Em **Ouvir**, as faixas disponíveis abrem no player do NickBar. O filtro **Somente com download** mostra as faixas com download público entre os resultados carregados. Os arquivos baixados ficam em `Music/NickBar/` e aparecem na biblioteca e em **Baixadas** para ouvir offline.
+
 ## Letras sincronizadas
 
 O NickBar dá prioridade à letra salva manualmente, depois à letra embutida no áudio e ao arquivo de letra ao lado da faixa. Você também pode guardar os arquivos em **Configurações → Biblioteca → Pasta de letras**. Use o mesmo nome base do áudio, como `Minha Música.flac` e `Minha Música.lrc`. O app aceita LRC, TTML, Lyricsfile e TXT.
 
-Na tela de letras, use **Editar letra** para colar um texto ou importar um arquivo. A sincronia por linha ou por palavra depende das marcações do arquivo. O app mantém a tela acesa enquanto você acompanha a letra. Se as fontes locais não tiverem a letra, o app pode consultar o catálogo configurado, o LRCLIB ou o Lyrics.ovh, conforme a compilação. As letras encontradas podem ficar no cache para uso offline.
+Na tela de letras, use **Editar letra** para colar um texto ou importar um arquivo. A sincronia por linha ou por palavra depende das marcações do arquivo. O app mantém a tela acesa enquanto você acompanha a letra. Se as fontes locais estiverem vazias, a partir da **v0.1.8** o app pode buscar a letra no [LRCLIB](https://lrclib.net/). As letras obtidas pelo serviço podem ficar no cache para uso offline e recebem o crédito **Letra fornecida por LRCLIB**.
+
+O NickBar tem [autorização do LRCLIB para integrar a API](https://lrclib.net/developers/authorizations/BHdlGWuV4ql8EGqyBbvs6FLAB9Ar-m-jyTqfqosgSak). Os direitos sobre as letras seguem as permissões de cada conteúdo. O crédito e o documento público também estão em **Configurações → Sobre o NickBar**.
 
 ## Compilar o projeto
 
@@ -70,12 +81,14 @@ No Linux ou macOS, use `./gradlew`. O APK de teste fica em `app/build/outputs/ap
 
 - **Rich Presence.** Para compilar com esse recurso, instale o Android NDK e o CMake pelo SDK Manager e obtenha o SDK pelo portal de desenvolvedores do Discord. A compilação atual usa o AAR em `app/libs/discord_partner_sdk.aar` e os arquivos nativos em `app/src/main/cpp/discord-sdk/`.
 - **Ranking.** Para ligar uma compilação ao ambiente do ranking, configure `nickbarRankingUrl`, `nickbarRankingAuthUrl` e `nickbarRankingAuthKey` com a URL pública do Worker, a URL do Supabase e a chave publicável do Supabase. Guarde os segredos administrativos no servidor.
-- **Letras e atualizações.** Veja o [guia do catálogo de letras](lyrics-catalog/README.md). Para desativar as fontes externas ou o atualizador, use `-PnickbarUseExternalLyrics=false` ou `-PnickbarGithubUpdates=false`, respectivamente.
+- **Letras e atualizações.** Para desativar a busca online de letras ou o atualizador, use `-PnickbarUseExternalLyrics=false` ou `-PnickbarGithubUpdates=false`, respectivamente.
 
 Para distribuir uma atualização, aumente o `versionCode`, crie a tag `vX.Y.Z` com o mesmo número do `versionName` e mantenha a assinatura da versão anterior. Anexe o APK assinado e as notas de lançamento à release.
 
-## Suporte e privacidade
+## Comunidade, suporte e privacidade
 
-Abra uma [Issue no GitHub](https://github.com/vnicolas-stack/NickBar/issues) com os passos para reproduzir o problema e o que aconteceu. Em **Configurações → Sobre o NickBar → Copiar informações do app**, você pode copiar a versão e o build do NickBar e a versão do Android. Se incluir capturas ou logs, oculte dados pessoais antes de publicar.
+Entre no [Discord do NickBar](https://discord.gg/uarXEFwGvX) para tirar dúvidas, trocar ideias e sugerir melhorias.
+
+Para registrar um erro, abra uma [Issue no GitHub](https://github.com/vnicolas-stack/NickBar/issues) com os passos para reproduzir o problema e o que aconteceu. Em **Configurações → Sobre o NickBar → Copiar informações do app**, você pode copiar a versão e o build do NickBar e a versão do Android. Se incluir capturas ou logs, oculte dados pessoais antes de publicar.
 
 [Política de privacidade](https://vnicolas-stack.github.io/NickBar/privacidade.html) · [Termos de uso](https://vnicolas-stack.github.io/NickBar/termos.html)

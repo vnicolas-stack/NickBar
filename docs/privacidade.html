@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#130e1c">
-  <link rel="icon" type="image/png" sizes="512x512" href="images/favicon.png">
+  <link rel="icon" type="image/png" sizes="512x512" href="./favicon.png">
   <title>Política de privacidade · NickBar</title>
   <style>
   :root { color-scheme: dark; font-family: system-ui, sans-serif; color: #f9f0ff; background: #130e1c; }
@@ -32,7 +32,16 @@
     </header>
     <article>
       <section><h2>Dados no dispositivo</h2><p>O NickBar acessa as pastas e os arquivos de áudio que você seleciona. A biblioteca, as playlists, as contagens de reprodução, as preferências e as edições locais de letras são armazenadas no aparelho.</p></section>
-      <section><h2>Busca de letras</h2><p>Ao abrir a tela de letras, o app pode consultar o catálogo do NickBar, o LRCLIB ou o Lyrics.ovh, conforme a configuração da versão instalada. A consulta pode incluir título, artista, álbum e duração da faixa. O Lyrics.ovh recebe artista e título. As letras encontradas podem ser guardadas no cache local para uso offline. Ao tocar em <strong>Pesquisar no Google</strong>, o navegador abre uma busca com os termos mostrados no app.</p></section>
+      <section>
+        <h2>Busca de letras</h2>
+        <p>A partir da v0.1.8, quando o app consulta o <a href="https://lrclib.net/">LRCLIB</a>, a solicitação pode incluir título, artista, álbum e duração da faixa, além do identificador público do NickBar. As letras encontradas podem ficar no cache local para uso offline.</p>
+        <p>Ao tocar em <strong>Pesquisar no Google</strong>, o navegador abre uma busca com os termos mostrados no app.</p>
+      </section>
+      <section>
+        <h2>Descobrir músicas no Audius</h2>
+        <p>A partir da v0.1.8, a busca em <strong>Descobrir</strong> envia os termos digitados ao Audius. A reprodução e o download usam solicitações ao Audius e aos servidores que entregam a faixa. Consulte a <a href="https://audius.co/legal/privacy-policy">política de privacidade do Audius</a> para saber como o serviço trata essas conexões.</p>
+        <p>Os downloads concluídos são salvos na pasta compartilhada <code>Music/NickBar/</code> do aparelho. O recurso usa o catálogo público do Audius e funciona sem login nesse serviço.</p>
+      </section>
       <section><h2>Discord Rich Presence</h2><p>Nas versões com integração ao Discord, o app pode compartilhar o título, o artista, o álbum, os tempos de reprodução e detalhes técnicos da faixa, como formato, taxa de amostragem e bitrate, para exibir a atividade no Discord. A visibilidade da atividade depende das configurações da sua conta no Discord.</p></section>
       <section>
         <h2>Conta do NickBar e login com Discord</h2>
