@@ -264,8 +264,7 @@
   <string name="nb_about_privacy_local_text">NickBar lit les fichiers sélectionnés sur l’appareil. La bibliothèque, les playlists, les compteurs d’écoute et les préférences sont stockés localement.</string>
   <string name="nb_about_privacy_online_lyrics">Paroles en ligne</string>
   <string name="nb_about_privacy_lyrics_text">Pour rechercher des paroles, NickBar peut envoyer le titre, l’artiste et, selon le service, l’album et la durée. Les résultats peuvent être mis en cache pour une utilisation hors ligne.</string>
-  <string name="nb_about_privacy_own_catalog">Cette version peut interroger le catalogue de paroles configuré dans NickBar.</string>
-  <string name="nb_about_privacy_external_lyrics">Cette version peut interroger LRCLIB et Lyrics.ovh.</string>
+  <string name="nb_about_privacy_external_lyrics">Cette version peut interroger LRCLIB.</string>
   <string name="nb_about_privacy_links">Liens externes</string>
   <string name="nb_about_privacy_links_text">Rechercher sur Google ouvre une recherche dans le navigateur avec les termes affichés. Les liens du projet ouvrent GitHub.</string>
   <string name="nb_about_privacy_updates_text">NickBar interroge GitHub au démarrage et à votre demande. L’APK est téléchargé lorsque vous choisissez de mettre à jour.</string>

@@ -6,7 +6,12 @@ import android.provider.MediaStore
 
 object MusicRepository {
 
-    fun query(context: Context): List<Track> {
+    fun query(context: Context): List<Track> = query(context, downloadsOnly = false)
+
+    internal fun queryDownloads(context: Context): List<Track> =
+        query(context, downloadsOnly = true)
+
+    private fun query(context: Context, downloadsOnly: Boolean): List<Track> {
         val collection = MediaStore.Audio.Media.EXTERNAL_CONTENT_URI
         val projection = arrayOf(
             MediaStore.Audio.Media._ID,
@@ -23,13 +28,16 @@ object MusicRepository {
             MediaStore.Audio.Media.ALBUM_ID,
             MediaStore.MediaColumns.VOLUME_NAME,
         )
-        val selection = "${MediaStore.Audio.Media.IS_MUSIC} != 0"
+        val selection = if (downloadsOnly) {
+            "${MediaStore.MediaColumns.RELATIVE_PATH} = ? AND ${MediaStore.MediaColumns.IS_PENDING} = 0"
+        } else "${MediaStore.Audio.Media.IS_MUSIC} != 0"
+        val selectionArgs = if (downloadsOnly) arrayOf(NICKBAR_DOWNLOAD_FOLDER) else null
         val sort = "${MediaStore.Audio.Media.ARTIST} COLLATE NOCASE ASC, " +
             "${MediaStore.Audio.Media.ALBUM} COLLATE NOCASE ASC, " +
             "${MediaStore.Audio.Media.TRACK} ASC"
 
         val list = mutableListOf<Track>()
-        context.contentResolver.query(collection, projection, selection, null, sort)?.use { c ->
+        context.contentResolver.query(collection, projection, selection, selectionArgs, sort)?.use { c ->
             val iId = c.getColumnIndexOrThrow(MediaStore.Audio.Media._ID)
             val iTitle = c.getColumnIndexOrThrow(MediaStore.Audio.Media.TITLE)
             val iArtist = c.getColumnIndexOrThrow(MediaStore.Audio.Media.ARTIST)

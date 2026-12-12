@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nb_lyrics_lrclib_credit">Paroles fournies par LRCLIB</string>
+    <string name="nb_about_lrclib_summary">Source de paroles synchronisées de NickBar.</string>
+    <string name="nb_about_lrclib_authorization">Autorisation d’intégration</string>
+    <string name="nb_about_lrclib_authorization_hint">Document public pour l’utilisation de l’API</string>
+</resources>

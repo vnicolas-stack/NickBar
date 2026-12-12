@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nb_discover_title">Discover</string>
+    <string name="nb_discover_downloaded">Downloads</string>
+    <string name="nb_discover_query">Enter a track or artist</string>
+    <string name="nb_discover_download_filter">Downloadable only</string>
+    <string name="nb_discover_listen">Listen</string>
+    <string name="nb_discover_download">Download</string>
+    <string name="nb_discover_source">View on Audius</string>
+    <string name="nb_discover_folder">Default folder · %1$s</string>
+    <string name="nb_discover_downloads_empty">Downloaded tracks appear here.</string>
+    <string name="nb_discover_no_results">No tracks found.</string>
+    <string name="nb_discover_downloading">Downloading %1$s…</string>
+    <string name="nb_discover_saved">Track added to your library.</string>
+    <string name="nb_discover_already_saved">Already in the NickBar folder.</string>
+    <string name="nb_discover_search_error">Could not search Audius. Try again.</string>
+    <string name="nb_discover_play_error">Could not play this track.</string>
+    <string name="nb_discover_download_error">Could not download the track. Check your connection and availability on Audius.</string>
+    <string name="nb_discover_files_error">Could not read the NickBar folder.</string>
+    <string name="nb_discover_privacy">Discover search terms are sent to Audius. Online playback and downloads use the Audius network.</string>
+    <string name="nb_discover_online">Search online</string>
+    <string name="nb_discover_filters">Filters</string>
+    <string name="nb_discover_buffering">Loading track…</string>
+    <string name="nb_discover_stream_unavailable">View this track on Audius.</string>
+    <string name="nb_discover_search_help">Search the Audius catalog for a track or artist.</string>
+    <string name="nb_discover_no_download_results">No downloadable tracks in the loaded results.</string>
+    <string name="nb_discover_load_more">Load more</string>
+</resources>

@@ -23,7 +23,7 @@ import androidx.compose.ui.unit.dp
 enum class Ico {
     PLAY, PAUSE, PREV, NEXT, SHUFFLE, REPEAT, QUEUE,
     SETTINGS, SEARCH, CLOSE, MORE, BACK, DOWN,
-    NOTE, PERSON, DISC, GRID, PLUS, CHECK, HANDLE,
+    NOTE, PERSON, DISC, GRID, PLUS, CHECK, HANDLE, DISCOVER, FILTER,
 }
 
 /** Ícone desenhado direto no Canvas, numa grade de 24x24. Leve e sempre da cor certa. */
@@ -43,6 +43,22 @@ fun PlayerIcon(kind: Ico, color: Color, modifier: Modifier = Modifier.size(24.dp
         }
 
         when (kind) {
+            Ico.FILTER -> {
+                drawLine(color, p(4f, 6f), p(20f, 6f), sw, StrokeCap.Round)
+                drawLine(color, p(7f, 12f), p(17f, 12f), sw, StrokeCap.Round)
+                drawLine(color, p(10f, 18f), p(14f, 18f), sw, StrokeCap.Round)
+            }
+            Ico.DISCOVER -> {
+                drawCircle(color, radius = 9f * s, center = p(12f, 12f), style = line)
+                val needle = Path().apply {
+                    moveTo(16f * s, 8f * s)
+                    lineTo(14f * s, 14f * s)
+                    lineTo(8f * s, 16f * s)
+                    lineTo(10f * s, 10f * s)
+                    close()
+                }
+                drawPath(needle, color)
+            }
             Ico.PLUS -> {
                 drawLine(color, p(5f, 12f), p(19f, 12f), sw, StrokeCap.Round)
                 drawLine(color, p(12f, 5f), p(12f, 19f), sw, StrokeCap.Round)

@@ -15,6 +15,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
+import androidx.media3.common.PlaybackException
 import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
@@ -44,13 +45,13 @@ internal fun alphabeticalKey(track: Track, mode: SortMode): String = fold(
 @UnstableApi
 private fun Track.toMediaItem(): MediaItem = MediaItem.Builder()
     .setUri(uri)
-    .setMediaId(id.toString())
+    .setMediaId(mediaId)
     .setMediaMetadata(
         MediaMetadata.Builder()
             .setTitle(title)
             .setArtist(artist)
             .setAlbumTitle(album)
-            .setArtworkUri(uri)   // CoverBitmapLoader tira a capa do próprio arquivo
+            .setArtworkUri(artworkUri ?: uri.takeUnless { isOnline })
             .setDurationMs(durationMs)
             .setExtras(Bundle().apply {
                 putString("format", format)
@@ -262,6 +263,13 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
         }.toMap()
     }
 
+    internal var onlinePlaybackError by mutableStateOf(false)
+        private set
+    internal var buffering by mutableStateOf(false)
+        private set
+    internal var onlineDurationMs by mutableLongStateOf(0L)
+        private set
+
     internal fun syncPlayer() {
         libraryClock = System.currentTimeMillis()
         syncQueue()
@@ -271,9 +279,9 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
         val count = player.mediaItemCount
         val selected = player.currentMediaItemIndex
         if (preferLibrary || queue.size != count ||
-            (count > 0 && queue.getOrNull(selected)?.id?.toString() != player.currentMediaItem?.mediaId) ||
-            (timelineChanged && queue.indices.any { queue[it].id.toString() != player.getMediaItemAt(it).mediaId })) {
-            val known = (PlayerHolder.originalOrder + queue + tracks).associateBy { it.id.toString() }
+            (count > 0 && queue.getOrNull(selected)?.mediaId != player.currentMediaItem?.mediaId) ||
+            (timelineChanged && queue.indices.any { queue[it].mediaId != player.getMediaItemAt(it).mediaId })) {
+            val known = (PlayerHolder.originalOrder + queue + tracks).associateBy(Track::mediaId)
             val restored = (0 until count).map { index ->
                 val item = player.getMediaItemAt(index)
                 val metadata = item.mediaMetadata
@@ -287,6 +295,8 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
                     trackNumber = 0, year = 0, sizeBytes = 0L,
                     fileName = metadata.extras?.getString("format")?.let { "track.$it" }.orEmpty(),
                     bitrateKbps = metadata.extras?.getInt("bitrate") ?: 0,
+                    audiusId = item.mediaId.takeIf { it.startsWith("audius:") }?.substringAfter(':'),
+                    artworkUri = metadata.artworkUri?.takeIf { item.mediaId.startsWith("audius:") },
                 )
             }
             if (queue != restored) queue = restored
@@ -295,14 +305,22 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
         currentIndex = if (count == 0) -1 else player.currentMediaItemIndex
         positionMs = if (count == 0) 0L else player.currentPosition.coerceAtLeast(0L)
         isPlaying = player.isPlaying
+        val online = current?.isOnline == true
+        buffering = online && player.playWhenReady && player.playbackState == Player.STATE_BUFFERING
+        onlineDurationMs = if (online) player.duration.coerceAtLeast(0L) else 0L
+        onlinePlaybackError = online && player.playerError != null
     }
 
     private val listener = object : Player.Listener {
+        override fun onPlayerError(error: PlaybackException) {
+            onlinePlaybackError = current?.isOnline == true
+        }
         override fun onIsPlayingChanged(playing: Boolean) { isPlaying = playing }
         override fun onRepeatModeChanged(mode: Int) { repeatMode = mode }
         override fun onEvents(player: Player, events: Player.Events) {
             if (events.containsAny(Player.EVENT_TIMELINE_CHANGED, Player.EVENT_MEDIA_ITEM_TRANSITION,
-                    Player.EVENT_POSITION_DISCONTINUITY, Player.EVENT_IS_PLAYING_CHANGED)) {
+                    Player.EVENT_POSITION_DISCONTINUITY, Player.EVENT_IS_PLAYING_CHANGED,
+                    Player.EVENT_PLAYBACK_STATE_CHANGED, Player.EVENT_PLAY_WHEN_READY_CHANGED, Player.EVENT_PLAYER_ERROR)) {
                 syncQueue(timelineChanged = events.contains(Player.EVENT_TIMELINE_CHANGED))
             }
         }
@@ -397,8 +415,14 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
                 }
 
                 val scanned = withContext(Dispatchers.IO) {
-                    val indexed = if (hasAudioPermission) MusicRepository.query(context) else emptyList()
-                    if (folders.isEmpty()) indexed else folderStore.query(folders, indexed)
+                    val downloaded = try {
+                        MusicRepository.queryDownloads(context)
+                    } catch (_: SecurityException) {
+                        emptyList()
+                    }
+                    val indexed = if (hasAudioPermission) MusicRepository.query(context) else downloaded
+                    val selected = if (folders.isEmpty()) indexed else folderStore.query(folders, indexed)
+                    (selected + downloaded).distinctBy(Track::id)
                 }
                 val found = withContext(Dispatchers.IO) { sortLibrary(scanned) }
                 tracks = found
@@ -479,6 +503,26 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
         player.prepare()
         currentIndex = startIdx
         if (autoplay) player.play()
+    }
+
+    internal fun playAudius(item: AudiusTrack, stream: Uri) {
+        if (current?.isOnline != true) playbackSettings.save()
+        val track = Track(
+            id = item.id.hashCode().toLong(),
+            uri = stream,
+            title = item.title,
+            artist = item.artist,
+            album = item.album,
+            durationMs = item.durationMs,
+            trackNumber = 0,
+            year = 0,
+            sizeBytes = 0L,
+            fileName = "",
+            bitrateKbps = 0,
+            audiusId = item.id,
+            artworkUri = item.artwork,
+        )
+        setQueue(listOf(track), 0, autoplay = true)
     }
 
     /** Toca [track] usando [list] como fila (próxima/anterior seguem essa lista). */
@@ -749,10 +793,17 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
     // ---------- controles ----------
 
     fun togglePlay() {
-        if (player.isPlaying) player.pause()
-        else if (player.mediaItemCount > 0) {
-            if (player.playbackState == Player.STATE_IDLE) player.prepare()
-            player.play()
+        if (player.mediaItemCount == 0) return
+        when {
+            player.playbackState == Player.STATE_ENDED -> {
+                player.seekToDefaultPosition()
+                player.play()
+            }
+            player.isPlaying || buffering -> player.pause()
+            else -> {
+                if (player.playbackState == Player.STATE_IDLE) player.prepare()
+                player.play()
+            }
         }
     }
     fun next() { if (player.hasNextMediaItem()) player.seekToNextMediaItem() }

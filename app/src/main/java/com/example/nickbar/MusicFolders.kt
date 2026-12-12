@@ -149,7 +149,8 @@ internal class MusicFolders(private val context: Context) {
 
     private companion object {
         val columns = arrayOf(Document.COLUMN_DOCUMENT_ID, Document.COLUMN_MIME_TYPE, Document.COLUMN_DISPLAY_NAME, Document.COLUMN_SIZE)
-        val audioExtensions = setOf("aac", "aif", "aiff", "alac", "amr", "ape", "flac", "m4a", "mp3", "oga", "ogg", "opus", "wav", "wma", "wv")
+        val audioExtensions = setOf("aac", "aif", "aifc", "aiff", "alac", "amr", "ape", "awb",
+            "flac", "m4a", "mp3", "oga", "ogg", "opus", "wav", "wma", "wv")
     }
 }
 

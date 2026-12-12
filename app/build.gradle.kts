@@ -13,14 +13,6 @@ val hasDiscord = discordAar.exists()
 val githubUpdates = providers.gradleProperty("nickbarGithubUpdates").orElse("true").get().toBooleanStrict()
 
 val useExternalLyrics = providers.gradleProperty("nickbarUseExternalLyrics").orElse("true").get().toBooleanStrict()
-val lyricsEndpoint = providers.gradleProperty("nickbarLyricsEndpoint").orElse("").get().trim()
-if (lyricsEndpoint.isNotEmpty()) {
-    val uri = URI(lyricsEndpoint)
-    require(uri.scheme == "https" && uri.host != null && uri.userInfo == null &&
-        uri.query == null && uri.fragment == null && uri.path == "/api/get") {
-        "nickbarLyricsEndpoint deve ser uma URL HTTPS terminada em /api/get."
-    }
-}
 
 fun rankingOrigin(property: String): String {
     val value = providers.gradleProperty(property).orElse("").get().trim().trimEnd('/')
@@ -55,14 +47,13 @@ android {
         applicationId = "com.example.nickbar"
         minSdk = 30
         targetSdk = 35
-        versionCode = 10700
-        versionName = "0.1.7"
+        versionCode = 10800
+        versionName = "0.1.8"
         buildConfigField("boolean", "GITHUB_UPDATES", githubUpdates.toString())
         buildConfigField("String", "RANKING_URL", "\"$rankingUrl\"")
         buildConfigField("String", "RANKING_AUTH_URL", "\"$rankingAuthUrl\"")
         buildConfigField("String", "RANKING_AUTH_KEY", "\"$rankingAuthKey\"")
         buildConfigField("boolean", "USE_EXTERNAL_LYRICS", useExternalLyrics.toString())
-        buildConfigField("String", "LYRICS_ENDPOINT", "\"$lyricsEndpoint\"")
 
         if (hasDiscord) {
             ndk { abiFilters += listOf("arm64-v8a") }

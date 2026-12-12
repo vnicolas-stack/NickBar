@@ -264,8 +264,7 @@
   <string name="nb_about_privacy_local_text">NickBar reproduce los archivos que eliges en el dispositivo. La biblioteca, las listas, los recuentos de reproducción y las preferencias se guardan localmente.</string>
   <string name="nb_about_privacy_online_lyrics">Letras en línea</string>
   <string name="nb_about_privacy_lyrics_text">Al buscar una letra, NickBar puede enviar el título, el artista y, según el servicio, el álbum y la duración. El resultado puede guardarse en caché para usarlo sin conexión.</string>
-  <string name="nb_about_privacy_own_catalog">Esta versión puede consultar el catálogo de letras configurado en NickBar.</string>
-  <string name="nb_about_privacy_external_lyrics">Esta versión puede consultar LRCLIB y Lyrics.ovh.</string>
+  <string name="nb_about_privacy_external_lyrics">Esta versión puede consultar LRCLIB.</string>
   <string name="nb_about_privacy_links">Enlaces externos</string>
   <string name="nb_about_privacy_links_text">Buscar en Google abre una búsqueda en el navegador con los términos mostrados. Los enlaces del proyecto abren GitHub.</string>
   <string name="nb_about_privacy_updates_text">NickBar consulta GitHub al iniciarse y cuando lo solicitas. El APK se descarga cuando decides actualizar.</string>

@@ -140,6 +140,8 @@ private class CoverBitmapLoader(private val context: Context) : BitmapLoader {
 
     override fun loadBitmap(uri: Uri): ListenableFuture<Bitmap> =
         executor.submit(Callable<Bitmap> {
-            CoverLoader.loadUri(context, uri, 512) ?: throw IllegalStateException("sem capa")
+            val bitmap = if (uri.scheme == "https") CoverLoader.loadOnline(uri, 512)
+            else CoverLoader.loadUri(context, uri, 512)
+            bitmap ?: throw IllegalStateException("sem capa")
         })
 }

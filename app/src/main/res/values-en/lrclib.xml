@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nb_lyrics_lrclib_credit">Lyrics provided by LRCLIB</string>
+    <string name="nb_about_lrclib_summary">NickBar’s source for synchronized lyrics.</string>
+    <string name="nb_about_lrclib_authorization">Integration authorization</string>
+    <string name="nb_about_lrclib_authorization_hint">Public document for API use</string>
+</resources>

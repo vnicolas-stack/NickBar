@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nb_discover_title">Découvrir</string>
+    <string name="nb_discover_downloaded">Téléchargements</string>
+    <string name="nb_discover_query">Saisissez un titre ou un artiste</string>
+    <string name="nb_discover_download_filter">Téléchargeables uniquement</string>
+    <string name="nb_discover_listen">Écouter</string>
+    <string name="nb_discover_download">Télécharger</string>
+    <string name="nb_discover_source">Voir sur Audius</string>
+    <string name="nb_discover_folder">Dossier par défaut · %1$s</string>
+    <string name="nb_discover_downloads_empty">Les titres téléchargés apparaissent ici.</string>
+    <string name="nb_discover_no_results">Aucun titre trouvé.</string>
+    <string name="nb_discover_downloading">Téléchargement de %1$s…</string>
+    <string name="nb_discover_saved">Titre ajouté à votre bibliothèque.</string>
+    <string name="nb_discover_already_saved">Déjà dans le dossier de NickBar.</string>
+    <string name="nb_discover_search_error">La recherche sur Audius a échoué. Réessayez.</string>
+    <string name="nb_discover_play_error">La lecture de ce titre a échoué.</string>
+    <string name="nb_discover_download_error">Échec du téléchargement. Vérifiez votre connexion et la disponibilité sur Audius.</string>
+    <string name="nb_discover_files_error">Impossible de lire le dossier de NickBar.</string>
+    <string name="nb_discover_privacy">Les recherches de Découvrir sont envoyées à Audius. La lecture en ligne et les téléchargements utilisent le réseau Audius.</string>
+    <string name="nb_discover_online">Recherche en ligne</string>
+    <string name="nb_discover_filters">Filtres</string>
+    <string name="nb_discover_buffering">Chargement du titre…</string>
+    <string name="nb_discover_stream_unavailable">Consultez ce titre sur Audius.</string>
+    <string name="nb_discover_search_help">Recherchez un titre ou un artiste dans le catalogue Audius.</string>
+    <string name="nb_discover_no_download_results">Aucun titre téléchargeable dans les résultats chargés.</string>
+    <string name="nb_discover_load_more">Afficher plus</string>
+</resources>

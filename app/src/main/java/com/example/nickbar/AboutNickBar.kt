@@ -42,6 +42,7 @@ private enum class AboutPage(val title: Int) {
 @Composable
 internal fun AboutNickBar(onCheckUpdate: () -> Unit) {
     val context = LocalContext.current
+    val repositoryUrl = "https://github.com/$NICKBAR_REPOSITORY"
     var page by rememberSaveable { mutableStateOf<AboutPage?>(null) }
     Surface(
         modifier = Modifier.fillMaxWidth(),
@@ -74,11 +75,30 @@ internal fun AboutNickBar(onCheckUpdate: () -> Unit) {
         border = BorderStroke(1.dp, PanelHi),
     ) {
         Column {
-            AboutLink(ui(R.string.nb_about_repository), NICKBAR_REPOSITORY, "")
+            AboutLink(ui(R.string.nb_about_repository), NICKBAR_REPOSITORY, repositoryUrl)
             HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = PanelHi)
-            AboutLink(ui(R.string.nb_about_releases), ui(R.string.nb_about_releases_hint), "/releases")
+            AboutLink(ui(R.string.nb_about_releases), ui(R.string.nb_about_releases_hint), "$repositoryUrl/releases")
             HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = PanelHi)
-            AboutLink(ui(R.string.nb_about_issues), ui(R.string.nb_about_issues_hint), "/issues")
+            AboutLink(ui(R.string.nb_about_issues), ui(R.string.nb_about_issues_hint), "$repositoryUrl/issues")
+        }
+    }
+
+    if (BuildConfig.USE_EXTERNAL_LYRICS) {
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(16.dp),
+            color = Panel,
+            border = BorderStroke(1.dp, PanelHi),
+        ) {
+            Column {
+                AboutLink("LRCLIB", ui(R.string.nb_about_lrclib_summary), "https://lrclib.net/")
+                HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = PanelHi)
+                AboutLink(
+                    ui(R.string.nb_about_lrclib_authorization),
+                    ui(R.string.nb_about_lrclib_authorization_hint),
+                    OnlineLyrics.LRCLIB_AUTHORIZATION_URL,
+                )
+            }
         }
     }
 
@@ -116,12 +136,11 @@ internal fun AboutNickBar(onCheckUpdate: () -> Unit) {
 }
 
 @Composable
-private fun AboutLink(label: String, summary: String, path: String) {
+private fun AboutLink(label: String, summary: String, url: String) {
     val context = LocalContext.current
     AboutAction(label, summary, "↗") {
-        val url = Uri.parse("https://github.com/$NICKBAR_REPOSITORY$path")
         try {
-            context.startActivity(Intent(Intent.ACTION_VIEW, url))
+            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
         } catch (_: ActivityNotFoundException) {
             Toast.makeText(context, ui(R.string.nb_nenhum_navegador_disponivel), Toast.LENGTH_SHORT).show()
         }
@@ -168,19 +187,15 @@ private fun AboutInformation(page: AboutPage, close: () -> Unit) {
                     }
                     AboutPage.PRIVACY -> {
                         AboutParagraph(R.string.nb_about_privacy_local, R.string.nb_about_privacy_local_text)
-                        if (BuildConfig.LYRICS_ENDPOINT.isNotBlank() || BuildConfig.USE_EXTERNAL_LYRICS) {
+                        if (BuildConfig.USE_EXTERNAL_LYRICS) {
                             Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
                                 Text(ui(R.string.nb_about_privacy_online_lyrics), fontWeight = FontWeight.SemiBold)
                                 Text(ui(R.string.nb_about_privacy_lyrics_text), color = TextDim, fontSize = 14.sp)
-                                if (BuildConfig.LYRICS_ENDPOINT.isNotBlank()) {
-                                    Text(ui(R.string.nb_about_privacy_own_catalog), color = TextDim, fontSize = 14.sp)
-                                }
-                                if (BuildConfig.USE_EXTERNAL_LYRICS) {
-                                    Text(ui(R.string.nb_about_privacy_external_lyrics), color = TextDim, fontSize = 14.sp)
-                                }
+                                Text(ui(R.string.nb_about_privacy_external_lyrics), color = TextDim, fontSize = 14.sp)
                             }
                         }
                         AboutParagraph(R.string.nb_about_privacy_links, R.string.nb_about_privacy_links_text)
+                        AboutParagraph(R.string.nb_discover_title, R.string.nb_discover_privacy)
                         if (BuildConfig.GITHUB_UPDATES) {
                             AboutParagraph(R.string.nb_update_check, R.string.nb_about_privacy_updates_text)
                         }

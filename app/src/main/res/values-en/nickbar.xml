@@ -264,8 +264,7 @@
   <string name="nb_about_privacy_local_text">NickBar plays the files you select on the device. Your library, playlists, play counts and preferences are stored locally.</string>
   <string name="nb_about_privacy_online_lyrics">Online lyrics</string>
   <string name="nb_about_privacy_lyrics_text">When looking up lyrics, NickBar may send the title, artist and, depending on the service, the album and duration. Results can be cached for offline use.</string>
-  <string name="nb_about_privacy_own_catalog">This build can query the lyrics catalog configured in NickBar.</string>
-  <string name="nb_about_privacy_external_lyrics">This build can query LRCLIB and Lyrics.ovh.</string>
+  <string name="nb_about_privacy_external_lyrics">This build can query LRCLIB.</string>
   <string name="nb_about_privacy_links">External links</string>
   <string name="nb_about_privacy_links_text">Search Google opens a browser search with the displayed terms. Project links open GitHub.</string>
   <string name="nb_about_privacy_updates_text">NickBar checks GitHub on startup and when you request a check. The APK downloads when you choose to update.</string>

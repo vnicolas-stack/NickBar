@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nb_discover_title">Descobrir</string>
+    <string name="nb_discover_downloaded">Baixadas</string>
+    <string name="nb_discover_query">Insira música ou artista</string>
+    <string name="nb_discover_download_filter">Somente com download</string>
+    <string name="nb_discover_listen">Ouvir</string>
+    <string name="nb_discover_download">Baixar</string>
+    <string name="nb_discover_source">Ver no Audius</string>
+    <string name="nb_discover_folder">Pasta padrão · %1$s</string>
+    <string name="nb_discover_downloads_empty">As faixas baixadas aparecem aqui.</string>
+    <string name="nb_discover_no_results">Nenhuma faixa encontrada.</string>
+    <string name="nb_discover_downloading">Baixando %1$s…</string>
+    <string name="nb_discover_saved">Faixa adicionada à biblioteca.</string>
+    <string name="nb_discover_already_saved">Já na pasta do NickBar.</string>
+    <string name="nb_discover_search_error">Não foi possível consultar o Audius. Tente novamente.</string>
+    <string name="nb_discover_play_error">Não foi possível reproduzir esta faixa.</string>
+    <string name="nb_discover_download_error">Não foi possível baixar a faixa. Confira a conexão e a disponibilidade no Audius.</string>
+    <string name="nb_discover_files_error">Não foi possível ler a pasta do NickBar.</string>
+    <string name="nb_discover_privacy">As buscas da aba Descobrir são enviadas ao Audius. A reprodução online e o download usam a rede do Audius.</string>
+    <string name="nb_discover_online">Buscar online</string>
+    <string name="nb_discover_filters">Filtros</string>
+    <string name="nb_discover_buffering">Carregando faixa…</string>
+    <string name="nb_discover_stream_unavailable">Esta faixa está disponível para consulta no Audius.</string>
+    <string name="nb_discover_search_help">Busque uma faixa ou um artista no catálogo do Audius.</string>
+    <string name="nb_discover_no_download_results">Nenhuma faixa com download liberado entre os resultados carregados.</string>
+    <string name="nb_discover_load_more">Carregar mais</string>
+</resources>

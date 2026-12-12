@@ -185,6 +185,7 @@ internal fun TrackActions(
     onAddToPlaylist: (Track) -> Unit,
     dismiss: () -> Unit,
 ) {
+    if (track.isOnline) return
     DropdownMenuItem(text = { Text(ui(R.string.nb_excluir_do_dispositivo)) }, onClick = { dismiss(); vm.deleteTargets = listOf(track) })
     DropdownMenuItem(
         text = { Text(ui(R.string.nb_tocar_a_seguir)) },
@@ -535,7 +536,7 @@ fun AddToPlaylistDialog(vm: PlayerViewModel, track: Track, onDismiss: () -> Unit
 @Composable
 fun MiniPlayer(vm: PlayerViewModel, onOpen: () -> Unit) {
     val t = vm.current ?: return
-    val dur = t.durationMs.coerceAtLeast(1L)
+    val dur = (vm.onlineDurationMs.takeIf { it > 0 } ?: t.durationMs).coerceAtLeast(1L)
     val shape = RoundedCornerShape(20.dp)
     Column(
         Modifier.fillMaxWidth()
@@ -571,7 +572,7 @@ fun MiniPlayer(vm: PlayerViewModel, onOpen: () -> Unit) {
             }
             IconBtn(Ico.PREV, vm::previous, iconSize = 22.dp, boxSize = 40.dp)
             IconBtn(
-                if (vm.isPlaying) Ico.PAUSE else Ico.PLAY, vm::togglePlay,
+                if (vm.isPlaying || vm.buffering) Ico.PAUSE else Ico.PLAY, vm::togglePlay,
                 tint = Accent, iconSize = 28.dp, boxSize = 44.dp,
             )
             IconBtn(Ico.NEXT, vm::next, iconSize = 22.dp, boxSize = 40.dp)
@@ -638,7 +639,7 @@ fun NowPlayingScreen(
     }
 
     val t = vm.current
-    val dur = (t?.durationMs ?: 0L).coerceAtLeast(1L)
+    val dur = (vm.onlineDurationMs.takeIf { it > 0 } ?: t?.durationMs ?: 0L).coerceAtLeast(1L)
     Column(
         Modifier
             .fillMaxSize()
@@ -780,7 +781,7 @@ private fun PlayerTrackDetails(vm: PlayerViewModel, t: Track?) {
             textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(horizontal = 44.dp),
             maxLines = 2, overflow = TextOverflow.Ellipsis,
         )
-        if (t != null) {
+        if (t != null && !t.isOnline) {
             val favorite = vm.isFavorite(t)
             Box(
                 Modifier.align(Alignment.CenterEnd).size(44.dp).clip(CircleShape)
@@ -801,8 +802,16 @@ private fun PlayerTrackDetails(vm: PlayerViewModel, t: Track?) {
             textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 2.dp),
             maxLines = 1, overflow = TextOverflow.Ellipsis,
         )
-        key(t.uri) {
-            PlayerAudioInfo(vm, t)
+        if (t.isOnline) {
+            val status = when {
+                vm.onlinePlaybackError -> ui(R.string.nb_discover_play_error)
+                vm.buffering -> ui(R.string.nb_discover_buffering)
+                else -> "Audius"
+            }
+            Text(status, color = Accent, fontSize = 12.sp, textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth().padding(top = 6.dp))
+        } else {
+            key(t.uri) { PlayerAudioInfo(vm, t) }
         }
     }
 }
@@ -872,7 +881,7 @@ private fun PlayerTransport(vm: PlayerViewModel, dur: Long, onSpeed: () -> Unit)
             Modifier.size(68.dp).clip(CircleShape).background(Accent).clickable(onClick = vm::togglePlay),
             contentAlignment = Alignment.Center,
         ) {
-            Crossfade(targetState = vm.isPlaying, animationSpec = tween(140), label = "playPause") { playing ->
+            Crossfade(targetState = vm.isPlaying || vm.buffering, animationSpec = tween(140), label = "playPause") { playing ->
                 PlayerIcon(if (playing) Ico.PAUSE else Ico.PLAY, OnAccent, Modifier.size(32.dp))
             }
         }

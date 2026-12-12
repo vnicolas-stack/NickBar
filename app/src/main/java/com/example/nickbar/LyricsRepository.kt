@@ -29,6 +29,7 @@ data class LyricsResult(
     val lines: List<LyricLine>,
     val plainText: String = "",
     val message: String = "",
+    val isFromLrclib: Boolean = false,
 )
 
 object LyricsRepository {
@@ -41,11 +42,14 @@ object LyricsRepository {
 
     suspend fun load(context: Context, track: Track, embedded: String?, lyricsFolder: Uri? = null): LyricsResult =
         withContext(Dispatchers.IO) {
-            val raw = getManual(context, track).ifBlank { embedded.orEmpty() }
+            val saved = getManual(context, track).ifBlank { embedded.orEmpty() }
+            val raw = if (track.isOnline) saved else saved
                 .ifBlank { mp4Lyrics(context, track).orEmpty() }
                 .ifBlank { findLocalLyrics(context, track).orEmpty() }
                 .ifBlank { findReservedLyrics(context, track, lyricsFolder).orEmpty() }
-            fromRaw(raw.ifBlank { OnlineLyrics.find(context, track) })
+            if (raw.isNotBlank()) return@withContext fromRaw(raw)
+            val online = OnlineLyrics.find(context, track)
+            fromRaw(online).copy(isFromLrclib = online.isNotBlank())
         }
 
     fun getManual(context: Context, track: Track): String = prefs(context).getString(MANUAL_PREFIX + cacheKey(track), "").orEmpty()

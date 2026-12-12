@@ -92,6 +92,15 @@ object CoverLoader {
         return bmp
     }
 
+    fun loadOnline(uri: Uri, px: Int): Bitmap? {
+        val key = "$uri:$px:online"
+        cache.get(key)?.let { return it }
+        val bytes = runCatching { AudiusCatalog.artworkBytes(uri) }.getOrNull() ?: return null
+        val bitmap = synchronized(decodeLock) { decodeBytes(bytes, px) }
+        if (bitmap != null) cache.put(key, bitmap)
+        return bitmap
+    }
+
     /** Capa direto pela URI do arquivo de áudio. */
     fun loadUri(context: Context, uri: Uri, px: Int): Bitmap? = synchronized(decodeLock) {
         embedded(context, uri, px)
@@ -150,7 +159,9 @@ object CoverLoader {
     private fun decodeBytes(data: ByteArray, px: Int): Bitmap? {
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeByteArray(data, 0, data.size, bounds)
-        val opts = BitmapFactory.Options().apply { inSampleSize = sampleFor(bounds.outWidth, px) }
+        val opts = BitmapFactory.Options().apply {
+            inSampleSize = sampleFor(maxOf(bounds.outWidth, bounds.outHeight), px)
+        }
         return BitmapFactory.decodeByteArray(data, 0, data.size, opts)
     }
 
@@ -172,14 +183,19 @@ fun Cover(
     modifier: Modifier = Modifier,
     cornerRadius: Dp = 12.dp,
     animatePlaceholder: Boolean = false,
+    artwork: Uri? = track?.artworkUri,
 ) {
     val ctx = LocalContext.current
     val px = with(LocalDensity.current) { sizeDp.roundToPx() }.coerceIn(64, 720)
     val revision = CoverLoader.revision(track?.uri)
-    val result by key(track?.uri, px, revision) {
+    val result by key(track?.uri, artwork, px, revision) {
         produceState<CoverResult?>(null) {
-            val bitmap = track?.let {
-                withContext(Dispatchers.IO) { CoverLoader.load(ctx, it, px, revision) }
+            val bitmap = withContext(Dispatchers.IO) {
+                when {
+                    artwork != null -> CoverLoader.loadOnline(artwork, px)
+                    track != null && !track.isOnline -> CoverLoader.load(ctx, track, px, revision)
+                    else -> null
+                }
             }
             value = CoverResult(bitmap?.asImageBitmap())
         }
@@ -199,7 +215,7 @@ fun Cover(
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize(),
             )
-        } else if (result != null || track == null) {
+        } else if (result != null || (track == null && artwork == null)) {
             CoverPlaceholder(sizeDp * 0.86f, animatePlaceholder && track != null)
         }
     }

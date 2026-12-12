@@ -48,6 +48,7 @@ internal fun localizedLabel(label: String): String = when (label) {
     "Cores, wallpaper e opacidade" -> ui(R.string.nb_cores_wallpaper_e_opacidade)
     "Crossfade, ReplayGain e temporizador de sono" -> ui(R.string.nb_crossfade_replaygain_e_temporizador_de_sono)
     "Desativada" -> ui(R.string.nb_desativada)
+    "Descobrir" -> ui(R.string.nb_discover_title)
     "Desligado" -> ui(R.string.nb_desligado)
     "Faixa" -> ui(R.string.nb_faixa)
     "Graves" -> ui(R.string.nb_graves)

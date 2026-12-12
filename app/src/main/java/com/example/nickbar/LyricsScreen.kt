@@ -77,6 +77,7 @@ fun LyricsScreen(
     }
     val listState = rememberLazyListState()
     var plain by remember(track?.id) { mutableStateOf("") }
+    var isFromLrclib by remember(track?.id) { mutableStateOf(false) }
     var message by remember(track?.id) { mutableStateOf("") }
     var query by remember(track?.id) { mutableStateOf("") }
     var retry by remember(track?.id) { mutableStateOf(0) }
@@ -128,7 +129,7 @@ fun LyricsScreen(
     var embedded by remember(track?.id) { mutableStateOf<String?>(null) }
     DisposableEffect(vm.player, track?.id) {
         fun update() {
-            embedded = if (vm.player.currentMediaItem?.mediaId == track?.id?.toString())
+            embedded = if (vm.player.currentMediaItem?.mediaId == track?.mediaId)
                 embeddedLyrics(vm.player.currentTracks) else null
         }
         val listener = object : Player.Listener {
@@ -160,11 +161,13 @@ fun LyricsScreen(
     LaunchedEffect(track?.id, retry, embedded, vm.lyricsFolder) {
         lines = emptyList()
         plain = ""
+        isFromLrclib = false
         loading = track != null
         if (track != null) {
             val result = LyricsRepository.load(context, track, embedded, vm.lyricsFolder)
             lines = result.lines
             plain = result.plainText
+            isFromLrclib = result.isFromLrclib
             message = result.message
         }
         loading = false
@@ -287,7 +290,7 @@ fun LyricsScreen(
                     modifier = Modifier.fillMaxWidth().padding(32.dp),
                 )
             } else if (plain.isNotBlank()) {
-                LazyColumn(Modifier.fillMaxSize().padding(20.dp)) {
+                LazyColumn(Modifier.weight(1f).fillMaxWidth().padding(20.dp)) {
                     item { Text(ui(R.string.nb_letra_sem_sincronizacao), color = TextDim, fontSize = 14.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()) }
                     itemsIndexed(plain.lines()) { _, line ->
                         Text(
@@ -365,7 +368,15 @@ fun LyricsScreen(
                     }
                 }
             }
+            if (!loading && isFromLrclib) {
+                Text(
+                    ui(R.string.nb_lyrics_lrclib_credit),
+                    color = TextDim,
+                    fontSize = 11.sp,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                )
+            }
         }
-
     }
 }

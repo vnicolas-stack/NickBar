@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nb_discover_title">Descubrir</string>
+    <string name="nb_discover_downloaded">Descargas</string>
+    <string name="nb_discover_query">Introduce una canción o artista</string>
+    <string name="nb_discover_download_filter">Solo con descarga</string>
+    <string name="nb_discover_listen">Escuchar</string>
+    <string name="nb_discover_download">Descargar</string>
+    <string name="nb_discover_source">Ver en Audius</string>
+    <string name="nb_discover_folder">Carpeta predeterminada · %1$s</string>
+    <string name="nb_discover_downloads_empty">Las canciones descargadas aparecen aquí.</string>
+    <string name="nb_discover_no_results">No se encontraron canciones.</string>
+    <string name="nb_discover_downloading">Descargando %1$s…</string>
+    <string name="nb_discover_saved">Canción añadida a tu biblioteca.</string>
+    <string name="nb_discover_already_saved">Ya está en la carpeta de NickBar.</string>
+    <string name="nb_discover_search_error">No se pudo buscar en Audius. Inténtalo de nuevo.</string>
+    <string name="nb_discover_play_error">No se pudo reproducir esta canción.</string>
+    <string name="nb_discover_download_error">No se pudo descargar la canción. Comprueba la conexión y la disponibilidad en Audius.</string>
+    <string name="nb_discover_files_error">No se pudo leer la carpeta de NickBar.</string>
+    <string name="nb_discover_privacy">Las búsquedas de Descubrir se envían a Audius. La reproducción en línea y las descargas usan la red de Audius.</string>
+    <string name="nb_discover_online">Buscar en línea</string>
+    <string name="nb_discover_filters">Filtros</string>
+    <string name="nb_discover_buffering">Cargando pista…</string>
+    <string name="nb_discover_stream_unavailable">Consulta esta pista en Audius.</string>
+    <string name="nb_discover_search_help">Busca una canción o artista en el catálogo de Audius.</string>
+    <string name="nb_discover_no_download_results">No hay pistas descargables en los resultados cargados.</string>
+    <string name="nb_discover_load_more">Cargar más</string>
+</resources>

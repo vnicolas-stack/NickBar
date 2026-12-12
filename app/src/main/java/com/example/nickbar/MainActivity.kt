@@ -166,6 +166,7 @@ private enum class NavTab(val label: String, val icon: Ico) {
     ALBUMS("Álbuns", Ico.DISC),
     PLAYLISTS("Playlists", Ico.QUEUE),
     GENRES("Gêneros", Ico.GRID),
+    DISCOVER("Descobrir", Ico.DISCOVER),
 }
 
 @UnstableApi
@@ -282,9 +283,11 @@ fun App(
     var showQueue by rememberSaveable { mutableStateOf(false) }
     var addTarget by remember { mutableStateOf<Track?>(null) }
     var showSettings by rememberSaveable { mutableStateOf(false) }
+    val discovering = NavTab.entries[tabIndex] == NavTab.DISCOVER
     val libraryState = rememberSaveableStateHolder()
 
     // o último BackHandler declarado é o que vale primeiro
+    BackHandler(enabled = discovering) { tabIndex = NavTab.SONGS.ordinal }
     BackHandler(enabled = searching) { searching = false; vm.query = "" }
     BackHandler(enabled = detail != null) { detail = null }
     BackHandler(enabled = showPlayer) { showPlayer = false }
@@ -343,9 +346,16 @@ fun App(
                                     NavTab.entries.forEachIndexed { i, t ->
                                         NavigationBarItem(
                                             selected = i == tabIndex,
-                                            onClick = { tabIndex = i; detail = null },
+                                            onClick = {
+                                                tabIndex = i
+                                                detail = null
+                                                if (t == NavTab.DISCOVER) {
+                                                    searching = false
+                                                    vm.query = ""
+                                                }
+                                            },
                                             icon = { PlayerIcon(t.icon, if (i == tabIndex) Accent else TextDim, Modifier.size(24.dp)) },
-                                            label = { Text(localizedLabel(t.label), fontSize = 11.sp, maxLines = 1) },
+                                            label = { Text(localizedLabel(t.label), fontSize = 10.sp, maxLines = 1, softWrap = false) },
                                             colors = NavigationBarItemDefaults.colors(
                                                 selectedTextColor = Accent,
                                                 unselectedTextColor = TextDim,
@@ -359,7 +369,13 @@ fun App(
                     },
                 ) { padding ->
                     Box(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).imePadding()) {
-                        Column(Modifier.fillMaxSize()) {
+                        DiscoverScreen(
+                            active = discovering,
+                            vm = vm,
+                            onLibraryChanged = { vm.load(granted, refresh = true) },
+                            onOpenPlayer = { showPlayer = true },
+                        )
+                        if (!discovering) Column(Modifier.fillMaxSize()) {
                             TopBar(
                                 searching = searching,
                                 onSettings = { showSettings = true },
@@ -379,7 +395,7 @@ fun App(
                                 when {
                                     vm.libraryLoading -> Hint(ui(R.string.nb_buscando_musicas))
                                     vm.libraryError != null -> Hint(vm.libraryError.orEmpty())
-                                    !granted && vm.musicFolders.isEmpty() ->
+                                    !granted && vm.musicFolders.isEmpty() && vm.tracks.isEmpty() ->
                                         Hint(ui(R.string.nb_permita_o_acesso_ao_audio_ou_escolha_uma_pasta_nas_configuracoes))
                                     vm.tracks.isEmpty() -> Hint(
                                         if (vm.musicFolders.isEmpty()) ui(R.string.nb_nenhuma_musica_encontrada_no_aparelho)
@@ -395,6 +411,7 @@ fun App(
                                         label = "Troca de abas",
                                     ) { activeTab ->
                                         when (activeTab) {
+                                            NavTab.DISCOVER -> Unit
                                             NavTab.SONGS ->
                                                 Column(Modifier.fillMaxSize()) {
                                                     SortFilter(vm)

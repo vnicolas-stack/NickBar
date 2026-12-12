@@ -24,7 +24,11 @@ data class Track(
     val genre: String = "Sem gênero",
     val albumId: Long = 0L,
     val documentFolder: Uri? = null,
+    val audiusId: String? = null,
+    val artworkUri: Uri? = null,
 ) {
+    val isOnline: Boolean get() = audiusId != null
+    internal val mediaId: String get() = audiusId?.let { "audius:$it" } ?: id.toString()
     val format: String get() = fileName.substringAfterLast('.', "").uppercase()
     val searchKey: String by lazy(LazyThreadSafetyMode.NONE) { fold("$title $artist $album") }
 }

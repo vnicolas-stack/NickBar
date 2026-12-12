@@ -42,6 +42,7 @@ internal class PlaybackPreferences(context: Context, private val player: ExoPlay
     }
     private var savedOrder: List<Track>? = null
     private var savedIds: List<Long>? = null
+    private var queueChangedWhileOnline = false
     val timerMinutes = mutableIntStateOf(prefs.getInt("timer_minutes", 30).coerceIn(1, 180))
     val timerDeadline = mutableLongStateOf(0L)
     val timerUntilTrackEnd = mutableStateOf(false)
@@ -202,8 +203,14 @@ internal class PlaybackPreferences(context: Context, private val player: ExoPlay
 
     fun save(queueChanged: Boolean = false) {
         if (!resumeEnabled.value || player.mediaItemCount == 0 && savedIds == null) return
+        val current = player.currentMediaItem
+        if (current != null && current.mediaId.toLongOrNull() == null) {
+            queueChangedWhileOnline = queueChangedWhileOnline || queueChanged
+            return
+        }
         val edit = prefs.edit()
-        if (queueChanged || savedIds == null) {
+        if (queueChanged || queueChangedWhileOnline || savedIds == null) {
+            queueChangedWhileOnline = false
             val ids = (0 until player.mediaItemCount).mapNotNull { player.getMediaItemAt(it).mediaId.toLongOrNull() }
             if (ids != savedIds) {
                 edit.putString("queue", JSONArray(ids).toString())
@@ -212,10 +219,13 @@ internal class PlaybackPreferences(context: Context, private val player: ExoPlay
         }
         val order = PlayerHolder.originalOrder
         if (order !== savedOrder) {
-            edit.putString("original", JSONArray(order.map(Track::id)).toString())
+            edit.putString("original", JSONArray(order.filterNot(Track::isOnline).map(Track::id)).toString())
             savedOrder = order
         }
-        edit.putInt("index", player.currentMediaItemIndex)
+        val currentIndex = player.currentMediaItemIndex
+        val localIndex = if (savedIds?.size == player.mediaItemCount) currentIndex
+            else (0 until currentIndex).count { player.getMediaItemAt(it).mediaId.toLongOrNull() != null }
+        edit.putInt("index", localIndex)
             .putLong("position", player.currentPosition)
             .putBoolean("shuffle", PlayerHolder.shuffleOn)
             .putInt("repeat", player.repeatMode)

@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -23,6 +24,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -38,47 +40,38 @@ import androidx.compose.ui.window.DialogWindowProvider
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun ReleaseUpdateDialog(update: GitHubUpdate, onDismiss: () -> Unit, onDownload: () -> Unit) {
-    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
+    ) {
         val window = (LocalView.current.parent as? DialogWindowProvider)?.window
         LaunchedEffect(window) {
             window?.setWindowAnimations(R.style.NickBarDialogWindowMotion)
         }
         BoxWithConstraints(
-            Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
+            Modifier.fillMaxWidth().safeDrawingPadding().padding(horizontal = 22.dp, vertical = 12.dp),
             contentAlignment = Alignment.Center,
         ) {
+            val dialogHeight = minOf(maxHeight, 460.dp, maxOf(320.dp, maxHeight * 0.78f))
+            val fontScale = LocalDensity.current.fontScale.coerceAtLeast(1f)
+            // Leave the actions reachable even when the text takes up most of the window.
+            val scrollWholeDialog = dialogHeight < 160.dp * fontScale
+            val scrollState = rememberScrollState()
             Surface(
-                modifier = Modifier.widthIn(max = 620.dp).fillMaxWidth().heightIn(max = maxHeight),
+                modifier = Modifier.widthIn(max = 420.dp).fillMaxWidth().heightIn(max = dialogHeight),
                 shape = RoundedCornerShape(18.dp),
                 color = Panel,
                 contentColor = TextMain,
                 border = BorderStroke(1.dp, PanelHi),
                 shadowElevation = 8.dp,
             ) {
-                Column {
-                    Column(Modifier.padding(horizontal = 20.dp, vertical = 14.dp),
-                        verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                        Surface(
-                            shape = RoundedCornerShape(8.dp), color = PanelHi, contentColor = Accent,
-                            border = BorderStroke(1.dp, Accent.copy(alpha = 0.34f)),
-                        ) {
-                            Text(update.version, modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
-                                fontSize = 12.sp, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.SemiBold)
-                        }
-                        Text(ui(R.string.nb_update_release_title), fontSize = 22.sp, fontWeight = FontWeight.Bold)
-                    }
-                    HorizontalDivider(color = PanelHi)
-                    Column(
-                        Modifier.weight(1f, fill = false).fillMaxWidth()
-                            .verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 14.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp),
-                    ) {
-                        if (update.notes.isBlank()) Text(ui(R.string.nb_update_no_notes), color = TextDim)
-                        else ReleaseNotes(update.notes)
-                    }
+                Column(if (scrollWholeDialog) Modifier.verticalScroll(scrollState) else Modifier) {
+                    val contentModifier = if (scrollWholeDialog) Modifier
+                    else Modifier.weight(1f, fill = false).verticalScroll(scrollState)
+                    ReleaseUpdateContent(update, contentModifier)
                     HorizontalDivider(color = PanelHi)
                     FlowRow(
-                        Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp),
+                        Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 4.dp),
                         horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
                     ) {
                         TextButton(onClick = onDismiss) { Text(ui(R.string.nb_update_later), color = TextDim) }
@@ -86,6 +79,42 @@ internal fun ReleaseUpdateDialog(update: GitHubUpdate, onDismiss: () -> Unit, on
                     }
                 }
             }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ReleaseUpdateContent(update: GitHubUpdate, modifier: Modifier) {
+    Column(modifier.fillMaxWidth()) {
+        FlowRow(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Text(ui(R.string.nb_update_release_title), fontSize = 20.sp, fontWeight = FontWeight.Bold)
+            Surface(
+                shape = RoundedCornerShape(8.dp),
+                color = PanelHi,
+                contentColor = Accent,
+                border = BorderStroke(1.dp, Accent.copy(alpha = 0.34f)),
+            ) {
+                Text(
+                    update.version,
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                    fontSize = 12.sp,
+                    fontFamily = FontFamily.Monospace,
+                    fontWeight = FontWeight.SemiBold,
+                )
+            }
+        }
+        HorizontalDivider(color = PanelHi)
+        Column(
+            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            if (update.notes.isBlank()) Text(ui(R.string.nb_update_no_notes), color = TextDim)
+            else ReleaseNotes(update.notes)
         }
     }
 }
