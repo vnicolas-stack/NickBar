@@ -22,13 +22,15 @@
   section + section { border-top: 1px solid #ffffff26; padding-top: 1.2rem; margin-top: 1.2rem; }
   footer { margin-top: 1.5rem; display: flex; flex-wrap: wrap; gap: .75rem 1.25rem; }
   </style>
+  <link rel="stylesheet" href="./assets/site-motion.css">
+  <script src="./assets/site-motion.js" defer></script>
 </head>
 <body>
   <main>
     <header>
       <a href="./">← Início do NickBar</a>
       <h1>Política de privacidade</h1>
-      <p>Atualizado em <time datetime="2026-12-11">11 de dezembro de 2026</time></p>
+      <p>Atualizado em <time datetime="2026-12-12">12 de dezembro de 2026</time></p>
     </header>
     <article>
       <section><h2>Dados no dispositivo</h2><p>O NickBar acessa as pastas e os arquivos de áudio que você seleciona. A biblioteca, as playlists, as contagens de reprodução, as preferências e as edições locais de letras são armazenadas no aparelho.</p></section>
@@ -39,7 +41,8 @@
       </section>
       <section>
         <h2>Descobrir músicas no Audius</h2>
-        <p>A partir da v0.1.8, a busca em <strong>Descobrir</strong> envia os termos digitados ao Audius. A reprodução e o download usam solicitações ao Audius e aos servidores que entregam a faixa. Consulte a <a href="https://audius.co/legal/privacy-policy">política de privacidade do Audius</a> para saber como o serviço trata essas conexões.</p>
+        <p>Quando você pesquisa em <strong>Descobrir</strong>, o app envia ao Audius o termo digitado e o nome do aplicativo. A consulta de detalhes, o carregamento de capas, a reprodução e o download fazem conexões ao Audius e aos servidores responsáveis pela mídia.</p>
+        <p>Saiba mais na <a href="https://audius.co/legal/privacy-policy">política de privacidade do Audius</a> e nos <a href="https://audius.co/documents/ApiTerms.pdf">termos da API do Audius</a>.</p>
         <p>Os downloads concluídos são salvos na pasta compartilhada <code>Music/NickBar/</code> do aparelho. O recurso usa o catálogo público do Audius e funciona sem login nesse serviço.</p>
       </section>
       <section><h2>Discord Rich Presence</h2><p>Nas versões com integração ao Discord, o app pode compartilhar o título, o artista, o álbum, os tempos de reprodução e detalhes técnicos da faixa, como formato, taxa de amostragem e bitrate, para exibir a atividade no Discord. A visibilidade da atividade depende das configurações da sua conta no Discord.</p></section>
@@ -68,6 +71,7 @@
     <footer>
       <a href="termos.html">Termos de uso</a>
       <a href="ranking.html">Ranking</a>
+      <a href="creditos.html">Créditos e integrações</a>
       <a href="https://github.com/vnicolas-stack/NickBar/issues">Suporte</a>
       <a href="https://github.com/vnicolas-stack/NickBar">NickBar no GitHub</a>
     </footer>

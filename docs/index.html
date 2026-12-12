@@ -6,7 +6,7 @@
   <meta name="description" content="NickBar é um reprodutor de música offline para Android com biblioteca local, letras sincronizadas, visualizadores de áudio e ranking opcional da comunidade.">
   <meta name="theme-color" content="#130e1c">
   <link rel="icon" type="image/png" sizes="512x512" href="./favicon.png">
-  <title>NickBar — Player de música para Android</title>
+  <title>NickBar</title>
   <style>
     :root {
       color-scheme: dark;
@@ -115,9 +115,23 @@
     }
     .footer-links{display:flex;flex-wrap:wrap;gap:.55rem 1.15rem}.footer-links a{color:#edceff;text-underline-offset:.2em;text-decoration:underline}.footer-links a:hover{color:white}
   </style>
+  <link rel="stylesheet" href="./assets/site-motion.css">
+  <script src="./assets/site-motion.js" defer></script>
 </head>
 <body>
   <div class="backdrop" aria-hidden="true"><canvas></canvas></div>
+  <nav class="landing-menu" aria-label="Navegação do NickBar">
+    <a class="landing-brand" href="./" aria-current="page">
+      <img src="./favicon.png" width="27" height="27" alt="">
+      NickBar
+    </a>
+    <div class="landing-menu-links">
+      <a href="#capturas">Galeria</a>
+      <a href="#recursos">Recursos</a>
+      <a href="ranking.html">Ranking</a>
+      <a href="creditos.html">Créditos</a>
+    </div>
+  </nav>
   <main>
     <header>
       <div>
@@ -129,7 +143,7 @@
           <a class="button" href="https://github.com/vnicolas-stack/NickBar">Ver no GitHub</a>
           <a class="button" href="#comunidade">Discord</a>
         </div>
-        <p class="requirement">Android 11 ou superior.</p>
+        <p class="requirement">Android 11 ou superior. <span aria-hidden="true">·</span> <a href="creditos.html">Créditos e integrações</a></p>
       </div>
       <div class="hero-art" aria-hidden="true">
         <div class="halo"></div>
@@ -139,32 +153,88 @@
       </div>
     </header>
 
-    <section aria-labelledby="capturas">
-      <h2 id="capturas">Conheça o player</h2>
-      <div class="grid">
-        <figure>
-          <img src="https://github.com/user-attachments/assets/7db547f2-0f83-43d1-afb0-712b8a784641" alt="Tela de reprodução com capa, visualizador e controles de áudio" loading="lazy">
-          <figcaption>Tela de reprodução</figcaption>
-        </figure>
-        <figure>
-          <img src="https://github.com/user-attachments/assets/ef6936e6-1ade-4014-adae-d2ac7e2e8fc0" alt="Tela de letras sincronizadas com o trecho atual em destaque" loading="lazy">
-          <figcaption>Letras sincronizadas</figcaption>
-        </figure>
-        <figure>
-          <img src="images/Ranking.webp" alt="Pódio das faixas mais escutadas no NickBar" loading="lazy">
-          <figcaption>Mais escutadas</figcaption>
-        </figure>
+    <section class="showcase" aria-labelledby="capturas" data-reveal>
+      <div class="showcase-heading">
+        <h2 id="capturas">Conheça o NickBar</h2>
+        <div data-current-caption hidden>
+          <h3 data-slide-title></h3>
+          <p data-slide-description></p>
+        </div>
+      </div>
+      <div class="showcase-viewport">
+        <div class="showcase-track">
+          <figure class="showcase-slide" data-tone="soft">
+            <div class="showcase-media">
+              <img src="images/captura-biblioteca.webp" width="720" height="1600" alt="Biblioteca do NickBar com lista de músicas e miniplayer" loading="lazy" decoding="async">
+            </div>
+            <figcaption><strong>Tela inicial</strong><p>Encontre suas músicas na biblioteca e controle a reprodução pelo miniplayer.</p></figcaption>
+          </figure>
+          <figure class="showcase-slide">
+            <div class="showcase-media">
+              <img src="images/captura-letras.webp" width="720" height="1600" alt="Tela de letras sincronizadas com o trecho atual em destaque" loading="lazy" decoding="async">
+            </div>
+            <figcaption><strong>Letras sincronizadas</strong><p>Acompanhe a letra no ritmo da música, com o trecho atual em destaque.</p></figcaption>
+          </figure>
+          <figure class="showcase-slide" data-tone="art">
+            <div class="showcase-media">
+              <img src="images/captura-player.webp" width="720" height="1600" alt="Player do NickBar com capa, visualizador de frequência e controles de áudio" loading="lazy" decoding="async">
+            </div>
+            <figcaption><strong>Tela de reprodução</strong><p>Veja a capa do álbum, as barras de frequência e os controles da faixa.</p></figcaption>
+          </figure>
+          <figure class="showcase-slide">
+            <div class="showcase-media">
+              <img src="images/captura-ranking-local.webp" width="720" height="1600" alt="Tela Mais escutadas do app com o pódio das faixas no ranking local" loading="lazy" decoding="async">
+            </div>
+            <figcaption><strong>Ranking local</strong><p>Veja as músicas mais escutadas no aparelho, com pódio e contagem de reproduções.</p></figcaption>
+          </figure>
+          <figure class="showcase-slide" data-tone="soft">
+            <div class="showcase-media">
+              <img src="images/captura-descobrir.webp" width="720" height="1600" alt="Aba Descobrir com busca no Audius, filtro e acesso às faixas baixadas" loading="lazy" decoding="async">
+            </div>
+            <figcaption><strong>Descobrir</strong><p>Busque músicas ou artistas no catálogo do Audius e acesse suas faixas baixadas.</p></figcaption>
+          </figure>
+          <figure class="showcase-slide">
+            <div class="showcase-media">
+              <img src="images/captura-conta-e-ranking.webp" width="720" height="1600" alt="Tela de conta com perfil do Discord e opção de participação no ranking da comunidade" loading="lazy" decoding="async">
+            </div>
+            <figcaption><strong>Conta e ranking</strong><p>Conecte seu perfil do Discord e escolha se quer participar do ranking da comunidade.</p></figcaption>
+          </figure>
+          <figure class="showcase-slide" data-tone="art">
+            <div class="showcase-media">
+              <img src="images/captura-idiomas.webp" width="720" height="1600" alt="Seletor de idioma com as opções do sistema, português, inglês, espanhol e francês" loading="lazy" decoding="async">
+            </div>
+            <figcaption><strong>Idiomas</strong><p>Use o idioma do aparelho ou escolha entre português, inglês, espanhol e francês.</p></figcaption>
+          </figure>
+          <figure class="showcase-slide">
+            <div class="showcase-media">
+              <img src="images/captura-sobre.webp" width="720" height="1600" alt="Tela Sobre o NickBar com versão, atalhos do projeto e créditos do LRCLIB" loading="lazy" decoding="async">
+            </div>
+            <figcaption><strong>Sobre o NickBar</strong><p>Confira a versão do app, as atualizações, os canais de suporte e os créditos do LRCLIB.</p></figcaption>
+          </figure>
+        </div>
+      </div>
+      <div class="showcase-controls" hidden>
+        <button class="showcase-rotation" type="button">Pausar carrossel</button>
+        <div class="showcase-navigation">
+          <button class="showcase-arrow" type="button" data-showcase-prev aria-label="Captura anterior">←</button>
+          <div class="showcase-steps" role="group" aria-label="Escolher captura"></div>
+          <button class="showcase-arrow" type="button" data-showcase-next aria-label="Próxima captura">→</button>
+        </div>
       </div>
     </section>
 
-    <section aria-labelledby="recursos">
+    <section aria-labelledby="recursos" data-reveal>
       <h2 id="recursos">Recursos</h2>
       <div class="grid">
         <article><h3>Biblioteca local</h3><p>Organize suas pastas, monte playlists e edite as etiquetas de arquivos compatíveis.</p></article>
         <article><h3>Controles de áudio</h3><p>Ajuste o som com equalizador e acompanhe a reprodução com barras de frequência ou espectrograma.</p></article>
         <article><h3>Discord Rich Presence</h3><p>Mostre no perfil do Discord a faixa que está tocando e detalhes como formato e taxa de amostragem.</p></article>
         <article><h3>Letras sincronizadas</h3><p>Acompanhe letras locais ou busque pelo LRCLIB a partir da v0.1.8. O app credita as letras obtidas pelo serviço. Confira a <a href="https://lrclib.net/developers/authorizations/BHdlGWuV4ql8EGqyBbvs6FLAB9Ar-m-jyTqfqosgSak">autorização de integração</a>.</p></article>
-        <article><h3>Descobrir músicas</h3><p>A partir da v0.1.8, busque e ouça faixas do <a href="https://audius.co/">Audius</a>. Quando o artista liberar o download público, salve a faixa para ouvir offline.</p></article>
+        <article>
+          <h3>Descobrir com o Audius</h3>
+          <p>Na aba <strong>Descobrir</strong>, busque artistas e faixas do catálogo público do <a href="https://audius.co/">Audius</a>. Toque em <strong>Ouvir</strong> para abrir a faixa no player do NickBar ou em <strong>Ver no Audius</strong> para visitar a página de origem.</p>
+          <p>Quando o artista libera o download público, a faixa aparece em <strong>Baixadas</strong> depois de salvar.</p>
+        </article>
       </div>
       <article class="ranking-feature">
         <div>
@@ -175,7 +245,7 @@
       </article>
     </section>
 
-    <section aria-labelledby="comunidade">
+    <section aria-labelledby="comunidade" data-reveal>
       <h2 id="comunidade">Comunidade NickBar</h2>
       <p>Tire dúvidas, troque ideias e sugira melhorias no servidor do projeto.</p>
       <a class="button" href="https://discord.gg/uarXEFwGvX">Entrar no Discord</a>
@@ -185,6 +255,7 @@
       <nav class="footer-links" aria-label="Informações do projeto">
         <a href="https://github.com/vnicolas-stack/NickBar/issues">Suporte no GitHub</a>
         <a href="https://discord.gg/uarXEFwGvX">Discord</a>
+        <a href="creditos.html">Créditos</a>
         <a href="termos.html">Termos de uso</a>
         <a href="privacidade.html">Privacidade</a>
       </nav>
@@ -197,6 +268,7 @@
     const toggle = document.querySelector('.motion-toggle');
     const preference = matchMedia('(prefers-reduced-motion: reduce)');
     let paused = false;
+    try { paused = localStorage.getItem('nickbar-motion') === 'paused'; } catch {}
     let frame = 0;
     let lastTime = 0;
     let width = 0;
@@ -258,6 +330,8 @@
     function syncMotion() {
       const still = paused || preference.matches;
       document.documentElement.classList.toggle('motion-paused', still);
+      document.documentElement.classList.toggle('site-motion-paused', paused);
+      document.dispatchEvent(new Event('nickbar-motion-change'));
       toggle.textContent = paused ? 'Retomar animações' : 'Pausar animações';
       toggle.hidden = preference.matches;
       if (!context) return;
@@ -274,6 +348,7 @@
 
     toggle.addEventListener('click', () => {
       paused = !paused;
+      try { localStorage.setItem('nickbar-motion', paused ? 'paused' : 'on'); } catch {}
       syncMotion();
     });
     preference.addEventListener('change', syncMotion);
