@@ -50,10 +50,33 @@
   const controls = gallery.querySelector('.showcase-controls');
   const rotation = controls.querySelector('.showcase-rotation');
   const steps = controls.querySelector('.showcase-steps');
+  const viewer = gallery.querySelector('.showcase-dialog');
+  const viewerTitle = viewer?.querySelector('#showcase-dialog-title');
+  const viewerImage = viewer?.querySelector('.showcase-dialog-media img');
   const labels = slides.map(slide => ({
     title: slide.querySelector('figcaption strong').textContent,
     description: slide.querySelector('figcaption p').textContent,
   }));
+
+  if (viewer && typeof viewer.showModal === 'function') {
+    slides.forEach((slide, index) => {
+      const link = slide.querySelector('.showcase-media');
+      link.setAttribute('aria-haspopup', 'dialog');
+      link.addEventListener('click', event => {
+        if (event.button !== 0 || event.ctrlKey || event.altKey || event.metaKey || event.shiftKey) return;
+        event.preventDefault();
+        viewerTitle.textContent = labels[index].title;
+        viewerImage.src = link.href;
+        viewerImage.alt = link.querySelector('img').alt;
+        stopAutoplay();
+        viewer.showModal();
+      });
+    });
+    viewer.addEventListener('click', event => {
+      if (event.target === viewer) viewer.close();
+    });
+    viewer.addEventListener('close', scheduleAutoplay);
+  }
 
   function cloneSlide(slide) {
     const clone = slide.cloneNode(true);
@@ -102,7 +125,7 @@
 
   function scheduleAutoplay() {
     stopAutoplay();
-    if (shouldReduce() || userPaused || hovering || pointerDown || scrolling || !inView || document.hidden) return;
+    if (viewer?.open || shouldReduce() || userPaused || hovering || pointerDown || scrolling || !inView || document.hidden) return;
     autoplayTimer = setTimeout(() => moveTo(current + 2), dwell);
   }
 

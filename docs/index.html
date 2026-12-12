@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="NickBar é um reprodutor de música offline para Android com biblioteca local, letras sincronizadas, visualizadores de áudio e ranking opcional da comunidade.">
   <meta name="theme-color" content="#130e1c">
-  <link rel="icon" type="image/png" sizes="512x512" href="./favicon.png">
+  <link rel="icon" type="image/png" href="./images/favicon.png">
   <title>NickBar</title>
   <style>
     :root {
@@ -122,7 +122,7 @@
   <div class="backdrop" aria-hidden="true"><canvas></canvas></div>
   <nav class="landing-menu" aria-label="Navegação do NickBar">
     <a class="landing-brand" href="./" aria-current="page">
-      <img src="./favicon.png" width="27" height="27" alt="">
+      <img src="./images/nickbar-player.png" width="27" height="27" alt="">
       NickBar
     </a>
     <div class="landing-menu-links">
@@ -164,63 +164,80 @@
       <div class="showcase-viewport">
         <div class="showcase-track">
           <figure class="showcase-slide" data-tone="soft">
-            <div class="showcase-media">
-              <img src="images/captura-biblioteca.webp" width="720" height="1600" alt="Biblioteca do NickBar com lista de músicas e miniplayer" loading="lazy" decoding="async">
-            </div>
+            <a class="showcase-media" href="images/captura-biblioteca.webp" draggable="false">
+              <img src="images/captura-biblioteca.webp" width="720" height="1600" alt="Biblioteca do NickBar com lista de músicas e miniplayer" loading="lazy" decoding="async" draggable="false">
+              <span class="showcase-enlarge">Ampliar</span>
+            </a>
             <figcaption><strong>Tela inicial</strong><p>Encontre suas músicas na biblioteca e controle a reprodução pelo miniplayer.</p></figcaption>
           </figure>
           <figure class="showcase-slide">
-            <div class="showcase-media">
-              <img src="images/captura-letras.webp" width="720" height="1600" alt="Tela de letras sincronizadas com o trecho atual em destaque" loading="lazy" decoding="async">
-            </div>
+            <a class="showcase-media" href="images/captura-letras.webp" draggable="false">
+              <img src="images/captura-letras.webp" width="720" height="1600" alt="Tela de letras sincronizadas com o trecho atual em destaque" loading="lazy" decoding="async" draggable="false">
+              <span class="showcase-enlarge">Ampliar</span>
+            </a>
             <figcaption><strong>Letras sincronizadas</strong><p>Acompanhe a letra no ritmo da música, com o trecho atual em destaque.</p></figcaption>
           </figure>
           <figure class="showcase-slide" data-tone="art">
-            <div class="showcase-media">
-              <img src="images/captura-player.webp" width="720" height="1600" alt="Player do NickBar com capa, visualizador de frequência e controles de áudio" loading="lazy" decoding="async">
-            </div>
+            <a class="showcase-media" href="images/captura-player.webp" draggable="false">
+              <img src="images/captura-player.webp" width="720" height="1600" alt="Player do NickBar com capa, visualizador de frequência e controles de áudio" loading="lazy" decoding="async" draggable="false">
+              <span class="showcase-enlarge">Ampliar</span>
+            </a>
             <figcaption><strong>Tela de reprodução</strong><p>Veja a capa do álbum, as barras de frequência e os controles da faixa.</p></figcaption>
           </figure>
           <figure class="showcase-slide">
-            <div class="showcase-media">
-              <img src="images/captura-ranking-local.webp" width="720" height="1600" alt="Tela Mais escutadas do app com o pódio das faixas no ranking local" loading="lazy" decoding="async">
-            </div>
+            <a class="showcase-media" href="images/captura-ranking-local.webp" draggable="false">
+              <img src="images/captura-ranking-local.webp" width="720" height="1600" alt="Tela Mais escutadas do app com o pódio das faixas no ranking local" loading="lazy" decoding="async" draggable="false">
+              <span class="showcase-enlarge">Ampliar</span>
+            </a>
             <figcaption><strong>Ranking local</strong><p>Veja as músicas mais escutadas no aparelho, com pódio e contagem de reproduções.</p></figcaption>
           </figure>
           <figure class="showcase-slide" data-tone="soft">
-            <div class="showcase-media">
-              <img src="images/captura-descobrir.webp" width="720" height="1600" alt="Aba Descobrir com busca no Audius, filtro e acesso às faixas baixadas" loading="lazy" decoding="async">
-            </div>
+            <a class="showcase-media" href="images/captura-descobrir.webp" draggable="false">
+              <img src="images/captura-descobrir.webp" width="720" height="1600" alt="Aba Descobrir com busca no Audius, filtro e acesso às faixas baixadas" loading="lazy" decoding="async" draggable="false">
+              <span class="showcase-enlarge">Ampliar</span>
+            </a>
             <figcaption><strong>Descobrir</strong><p>Busque músicas ou artistas no catálogo do Audius e acesse suas faixas baixadas.</p></figcaption>
           </figure>
           <figure class="showcase-slide">
-            <div class="showcase-media">
-              <img src="images/captura-conta-e-ranking.webp" width="720" height="1600" alt="Tela de conta com perfil do Discord e opção de participação no ranking da comunidade" loading="lazy" decoding="async">
-            </div>
+            <a class="showcase-media" href="images/captura-conta-e-ranking.webp" draggable="false">
+              <img src="images/captura-conta-e-ranking.webp" width="720" height="1600" alt="Tela de conta com perfil do Discord e opção de participação no ranking da comunidade" loading="lazy" decoding="async" draggable="false">
+              <span class="showcase-enlarge">Ampliar</span>
+            </a>
             <figcaption><strong>Conta e ranking</strong><p>Conecte seu perfil do Discord e escolha se quer participar do ranking da comunidade.</p></figcaption>
           </figure>
           <figure class="showcase-slide" data-tone="art">
-            <div class="showcase-media">
-              <img src="images/captura-idiomas.webp" width="720" height="1600" alt="Seletor de idioma com as opções do sistema, português, inglês, espanhol e francês" loading="lazy" decoding="async">
-            </div>
+            <a class="showcase-media" href="images/captura-idiomas.webp" draggable="false">
+              <img src="images/captura-idiomas.webp" width="720" height="1600" alt="Seletor de idioma com as opções do sistema, português, inglês, espanhol e francês" loading="lazy" decoding="async" draggable="false">
+              <span class="showcase-enlarge">Ampliar</span>
+            </a>
             <figcaption><strong>Idiomas</strong><p>Use o idioma do aparelho ou escolha entre português, inglês, espanhol e francês.</p></figcaption>
           </figure>
           <figure class="showcase-slide">
-            <div class="showcase-media">
-              <img src="images/captura-sobre.webp" width="720" height="1600" alt="Tela Sobre o NickBar com versão, atalhos do projeto e créditos do LRCLIB" loading="lazy" decoding="async">
-            </div>
+            <a class="showcase-media" href="images/captura-sobre.webp" draggable="false">
+              <img src="images/captura-sobre.webp" width="720" height="1600" alt="Tela Sobre o NickBar com versão, atalhos do projeto e créditos do LRCLIB" loading="lazy" decoding="async" draggable="false">
+              <span class="showcase-enlarge">Ampliar</span>
+            </a>
             <figcaption><strong>Sobre o NickBar</strong><p>Confira a versão do app, as atualizações, os canais de suporte e os créditos do LRCLIB.</p></figcaption>
           </figure>
         </div>
       </div>
       <div class="showcase-controls" hidden>
-        <button class="showcase-rotation" type="button">Pausar carrossel</button>
         <div class="showcase-navigation">
           <button class="showcase-arrow" type="button" data-showcase-prev aria-label="Captura anterior">←</button>
           <div class="showcase-steps" role="group" aria-label="Escolher captura"></div>
           <button class="showcase-arrow" type="button" data-showcase-next aria-label="Próxima captura">→</button>
         </div>
+        <button class="showcase-rotation" type="button">Pausar carrossel</button>
       </div>
+      <dialog class="showcase-dialog" aria-labelledby="showcase-dialog-title">
+        <form class="showcase-dialog-header" method="dialog">
+          <h3 id="showcase-dialog-title">Captura do NickBar</h3>
+          <button type="submit" aria-label="Fechar captura ampliada" autofocus>Fechar</button>
+        </form>
+        <div class="showcase-dialog-media">
+          <img src="images/captura-biblioteca.webp" width="720" height="1600" alt="" loading="lazy" decoding="async">
+        </div>
+      </dialog>
     </section>
 
     <section aria-labelledby="recursos" data-reveal>
